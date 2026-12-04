@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多径幅度校准方案 · 项目全景（v4.0 纯两层版）</title>
+<style>
+  :root{
+    --bg:#f8fafc; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --blue:#2563eb; --blue-l:#eff6ff; --blue-b:#bfdbfe;
+    --green:#059669; --green-l:#ecfdf5; --green-b:#a7f3d0;
+    --amber:#d97706; --amber-l:#fffbeb; --amber-b:#fde68a;
+    --purple:#7c3aed; --purple-l:#f5f3ff; --purple-b:#ddd6fe;
+    --slate-l:#f1f5f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+       background:var(--bg);color:var(--ink);line-height:1.6;font-size:15px}
+  header{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 58%,#0284c7 100%);color:#fff;padding:42px 24px 36px}
+  header .wrap{max-width:1140px;margin:0 auto;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px}
+  header h1{margin:0 0 8px;font-size:29px;letter-spacing:.3px}
+  header .sub{margin:0;opacity:.92;font-size:15.5px;max-width:780px}
+  .tags{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+  .tag{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.32);padding:3px 11px;border-radius:999px;font-size:12.5px}
+  .demo-btn{display:inline-flex;align-items:center;gap:8px;background:#10b981;color:#fff;text-decoration:none;font-weight:700;
+            padding:11px 18px;border-radius:12px;font-size:14.5px;box-shadow:0 4px 14px rgba(16,185,129,.35);white-space:nowrap}
+  .demo-btn:hover{background:#059669}
+
+  nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  nav .wrap{max-width:1140px;margin:0 auto;display:flex;gap:6px;overflow-x:auto;padding:0 16px}
+  nav a{color:var(--muted);text-decoration:none;padding:12px 10px;font-size:14px;font-weight:500;white-space:nowrap;border-bottom:2px solid transparent}
+  nav a:hover{color:var(--blue);border-bottom-color:var(--blue)}
+
+  main{max-width:1140px;margin:0 auto;padding:24px 16px 64px}
+  section{margin:32px 0}
+  h2{font-size:21px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+  h2::before{content:"";width:4px;height:20px;border-radius:4px;background:var(--blue);display:inline-block}
+  h3{font-size:16.5px;margin:0 0 8px}
+  .muted{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+
+  .hl-card{border-radius:14px;padding:16px 18px;border:1px solid}
+  .hl-b{background:var(--blue-l);border-color:var(--blue-b)}
+  .hl-g{background:var(--green-l);border-color:var(--green-b)}
+  .hl-p{background:var(--purple-l);border-color:var(--purple-b)}
+  .hl-a{background:var(--amber-l);border-color:var(--amber-b)}
+  .hl-card .t{font-weight:700;font-size:15.5px;margin-bottom:4px}
+  .hl-card p{margin:0;font-size:13.8px;color:#334155}
+
+  .io-box{border-top:4px solid}
+  .io-in{border-top-color:var(--blue)}
+  .io-out{border-top-color:var(--green)}
+  .io-row{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+  .io-row:last-child{border-bottom:none;padding-bottom:0}
+  .badge{flex:0 0 auto;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;margin-top:2px}
+  .b-blue{background:var(--blue-l);color:#1d4ed8}
+  .b-green{background:var(--green-l);color:#047857}
+  .b-purple{background:var(--purple-l);color:#6d28d9}
+  .b-amber{background:var(--amber-l);color:#b45309}
+  .b-slate{background:var(--slate-l);color:#334155}
+
+  .svg-wrap{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;overflow-x:auto}
+  .svg-wrap svg{display:block;margin:0 auto;max-width:100%;height:auto}
+
+  .formula{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;font-size:17px;background:#0f172a;color:#f1f5f9;
+           padding:14px 18px;border-radius:12px;overflow-x:auto;white-space:nowrap}
+  .formula .c1{color:#93c5fd}.formula .c2{color:#6ee7b7}
+  .formula small{color:#94a3b8;font-size:13px}
+
+  .xband{display:grid;grid-template-columns:1fr 30px 1fr 30px 1fr;gap:8px;align-items:center}
+  .xstep{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;height:100%}
+  .xstep .n{font-size:12px;font-weight:700;color:var(--blue);text-transform:uppercase;margin-bottom:4px}
+  .xarr{text-align:center;font-size:22px;color:#94a3b8;font-weight:700}
+  @media (max-width:820px){.xband{grid-template-columns:1fr}.xarr{transform:rotate(90deg)}}
+
+  table{width:100%;border-collapse:collapse;font-size:13.8px}
+  th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--slate-l);font-weight:600;white-space:nowrap}
+  .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .scrollx{overflow-x:auto}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--slate-l);padding:1px 5px;border-radius:5px;font-size:12.8px}
+
+  details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-top:12px}
+  summary{cursor:pointer;font-weight:600;color:var(--blue);font-size:14.5px;user-select:none}
+  details[open] summary{margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+
+  .ex-head{display:flex;flex-wrap:wrap;gap:10px;background:#0f172a;color:#f8fafc;border-radius:12px;padding:14px 18px;margin-bottom:14px;font-size:13.8px}
+  .ex-chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:3px 10px}
+  .ex-step{border-left:3px solid var(--blue);padding:6px 0 6px 14px;margin:10px 0}
+  .ex-step.in{border-left-color:var(--purple)}
+  .ex-step .st-t{font-weight:700;font-size:14.2px;margin-bottom:3px}
+  .ex-res{background:var(--green-l);border:1px solid var(--green-b);border-radius:10px;padding:10px 14px;margin-top:10px;font-size:14px}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px}
+
+  .road{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+  .phase{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+  .phase .p{font-size:19px;font-weight:800;color:var(--blue)}
+  .phase ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:#334155}
+  .note{background:var(--amber-l);border:1px solid var(--amber-b);border-radius:10px;padding:10px 14px;font-size:13.8px;margin-top:12px}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:24px 16px 40px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div>
+      <h1>基于卫图材质与 MR 的多径幅度校准方案</h1>
+      <p class="sub">第一步用电子地图算多径方向；第二步<b>仅靠卫星图与 MR（不用电子地图）</b>，通过极简两层整体校准，把相对仿真变成精准的绝对 RSRP 覆盖，支撑天线参数优化。</p>
+      <div class="tags">
+        <span class="tag">纯两层整体校准（无局部贴合）</span>
+        <span class="tag">第二步零电子地图依赖</span>
+        <span class="tag">室外 / 室内双 1×9 解耦</span>
+        <span class="tag">单频跨频 · 推理免微调</span>
+        <span class="tag">v4.0 · 2026-12</span>
+      </div>
+    </div>
+    <a class="demo-btn" href="multipath_calibration_demo.html">▶ 打开交互式演示 Demo</a>
+  </div>
+</header>
+
+<nav><div class="wrap">
+  <a href="#tldr">核心理念</a>
+  <a href="#io">输入与输出</a>
+  <a href="#flow">全景流程框图</a>
+  <a href="#params">第一/二步参数与物理含义</a>
+  <a href="#xband">跨频段能力</a>
+  <a href="#example">端到端算例</a>
+  <a href="#classes">卫图类别设计</a>
+  <a href="#std">国际标准速查</a>
+  <a href="#plan">验证与路线图</a>
+</div></nav>
+
+<main>
+
+<!-- ============ 0. 四句话看懂 ============ -->
+<section id="tldr">
+  <h2>四句话看懂整个方案</h2>
+  <div class="grid g4">
+    <div class="hl-card hl-b">
+      <div class="t">① 角度不动，只改幅度</div>
+      <p>第一步已由电子地图给出多径方向；第二步冻结全部角度，只修正功率，保证任意 RF 天线调整可准确外推。</p>
+    </div>
+    <div class="hl-card hl-p">
+      <div class="t">② 第二步只用卫图，不用地图</div>
+      <p>路径类型靠几何+自由空间路损判，反射楼直接在卫图 DINOv3 栅格上找，入射角用镜面反射定律精确解析算出。</p>
+    </div>
+    <div class="hl-card hl-g">
+      <div class="t">③ 纯两层整体校准，免疫定位误差</div>
+      <p>去掉易学歪噪声的逐栅格贴合；仅做「物理材质/穿损差值 + 局点-频段整体对齐」，支持单频段 MR 跨频推算。</p>
+    </div>
+    <div class="hl-card hl-a">
+      <div class="t">④ 仅 ~29 个冻结参数，新局点秒算</div>
+      <p>存量 3 局点离线学一次约 29 个全局物理标量后永久冻结；新局点来 MR 后几秒闭式算出绝对基准，绝不微调网络。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1. 输入与输出 ============ -->
+<section id="io">
+  <h2>第二步校准模块的输入与输出（零电子地图依赖）</h2>
+  <div class="grid g2">
+    <div class="card io-box io-in">
+      <h3>📥 上游输入（给第二步什么）</h3>
+      <div class="io-row">
+        <span class="badge b-blue">第一步输出</span>
+        <div><b>室外 &amp; 室内双 1×9 多径</b><br><span class="muted">每小区 96×96 栅格，每径含（功率、方位角、俯仰角）；由电子地图 + Sionna（缺省材质、<b>开启透射</b>）生成。</span></div>
+      </div>
+      <div class="io-row">
+        <span class="badge b-purple">卫星图像</span>
+        <div><b>DINOv3 材质 / 楼型 / 高大树冠 / 水体图层</b><br><span class="muted">第二步唯一空间环境输入，<b>不再需要 Planet 电子地图</b>。</span></div>
+      </div>
+      <div class="io-row">
+        <span class="badge b-slate">小区工参</span>
+        <div><b>站址、挂高、频段、天线方向图、单 RE 功率</b><br><span class="muted">发射功率<b>已做过带宽换算</b>，天然消除带宽差异造成的频段 Offset。</span></div>
+      </div>
+      <div class="io-row">
+        <span class="badge b-green">现网实测</span>
+        <div><b>现网 MR（已区分室外 / 室内）+ 少量路测 DT</b><br><span class="muted">AoA/TOA 定位（约 5% 栅格，RMSE ≈ 7dB）；新局点可仅含单频段 MR。</span></div>
+      </div>
+    </div>
+
+    <div class="card io-box io-out">
+      <h3>📤 系统输出（交付给下游什么）</h3>
+      <div class="io-row">
+        <span class="badge b-green">核心交付 1</span>
+        <div><b>校准后的室外 1×9 多径</b><br><span class="muted">角度原封不动，功率已含材质/树冠修正与绝对电平基准 → 道路/室外覆盖评估与优化。</span></div>
+      </div>
+      <div class="io-row">
+        <span class="badge b-purple">核心交付 2</span>
+        <div><b>校准后的室内 1×9 多径</b><br><span class="muted">角度原封不动，功率已含真实楼型穿透差值（无重复扣减）→ 楼宇深度覆盖评估与优化。</span></div>
+      </div>
+      <div class="io-row">
+        <span class="badge b-blue">基准报告</span>
+        <div><b>局点-频段级绝对 Offset（直测 / 跨频标记）</b><br><span class="muted">全同频段小区共享，严格保护相邻小区相对强弱与切换边界。</span></div>
+      </div>
+      <div class="io-row">
+        <span class="badge b-amber">诊断副产物</span>
+        <div><b>异常小区告警 &amp; 疑似地图过时热区（不写回多径）</b><br><span class="muted">辅助排查工参填错、功放故障或大面积新建楼群，而不污染物理模型。</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. 全景流程框图 ============ -->
+<section id="flow">
+  <h2>端到端全景流程框图（纯两层 · 零电子地图依赖）</h2>
+  <div class="svg-wrap">
+    <svg viewBox="0 0 1080 495" width="1080" role="img" aria-label="纯两层多径幅度校准全景流程框图">
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#475569"/></marker>
+        <marker id="arr-b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#2563eb"/></marker>
+        <marker id="arr-g" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#059669"/></marker>
+        <filter id="sh" x="-4%" y="-4%" width="108%" height="112%">
+          <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0f172a" flood-opacity="0.07"/>
+        </filter>
+      </defs>
+
+      <!-- TOP BAND: OFFLINE -->
+      <rect x="14" y="12" width="1052" height="108" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="6 4"/>
+      <rect x="26" y="22" width="218" height="24" rx="12" fill="#e2e8f0"/>
+      <text x="135" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">离线标定（存量 3 局点 · 只跑一次）</text>
+
+      <rect x="34" y="54" width="220" height="52" rx="10" fill="#fff" stroke="#94a3b8" filter="url(#sh)"/>
+      <text x="144" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">存量多频段数据</text>
+      <text x="144" y="94" text-anchor="middle" font-size="11.5" fill="#64748b">双 1×9 + 卫图 DINOv3 + 室内外 MR + 路测</text>
+
+      <line x1="254" y1="80" x2="306" y2="80" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+
+      <rect x="310" y="54" width="276" height="52" rx="10" fill="#eff6ff" stroke="#60a5fa" filter="url(#sh)"/>
+      <text x="448" y="75" text-anchor="middle" font-size="13" font-weight="700" fill="#1e40af">室外 / 室内解耦拟合（共 ~29 标量）</text>
+      <text x="448" y="94" text-anchor="middle" font-size="11.5" fill="#1d4ed8">室外 MR→室外 1×9 ｜ 室内 MR→室内 1×9 ｜ DT 锚定基准</text>
+
+      <line x1="586" y1="80" x2="636" y2="80" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-b)"/>
+
+      <rect x="640" y="48" width="408" height="60" rx="10" fill="#1e3a8a" filter="url(#sh)"/>
+      <text x="844" y="71" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">❄️ 冻结全局参数包（跨局点 &amp; 跨频段复用）</text>
+      <text x="844" y="93" text-anchor="middle" font-size="11.8" fill="#bfdbfe">连续频率偏置 δ(f) · 树冠曲线 · 频段落差 β_band · MR/DT 终端差 Δ</text>
+
+      <!-- Frozen delivery -->
+      <path d="M 760 108 L 760 140 L 420 140 L 420 186" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-b)"/>
+      <path d="M 760 140 L 710 140 L 710 186" fill="none" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-b)"/>
+      <rect x="520" y="129" width="168" height="20" rx="10" fill="#dbeafe"/>
+      <text x="604" y="143" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">冻结下发（推理绝不微调）</text>
+
+      <!-- BOTTOM BAND: ONLINE -->
+      <rect x="14" y="156" width="1052" height="328" rx="14" fill="#ffffff" stroke="#94a3b8" stroke-width="1.3"/>
+      <rect x="26" y="166" width="290" height="24" rx="12" fill="#d1fae5"/>
+      <text x="171" y="182" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">在线推理（新局点 · 零电子地图 · 毫秒级）</text>
+
+      <!-- Column 1: Inputs -->
+      <rect x="30" y="202" width="194" height="58" rx="10" fill="#f1f5f9" stroke="#cbd5e1" filter="url(#sh)"/>
+      <text x="127" y="224" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">第一步双 1×9 多径</text>
+      <text x="127" y="244" text-anchor="middle" font-size="11.5" fill="#475569">室外 V_out &amp; 室内 V_in（角度固定）</text>
+
+      <rect x="30" y="272" width="194" height="58" rx="10" fill="#f5f3ff" stroke="#c4b5fd" filter="url(#sh)"/>
+      <text x="127" y="294" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6">卫星影像 → DINOv3</text>
+      <text x="127" y="314" text-anchor="middle" font-size="11.5" fill="#6d28d9">材质 / 楼型 / 高大树冠 / 水体</text>
+
+      <rect x="30" y="342" width="194" height="56" rx="10" fill="#ecfdf5" stroke="#6ee7b7" filter="url(#sh)"/>
+      <text x="127" y="364" text-anchor="middle" font-size="13" font-weight="700" fill="#065f46">新局点 MR（可选 DT）</text>
+      <text x="127" y="383" text-anchor="middle" font-size="11.5" fill="#047857">已分室外/室内 · 支持单频段</text>
+
+      <rect x="30" y="410" width="194" height="54" rx="10" fill="#f1f5f9" stroke="#cbd5e1" filter="url(#sh)"/>
+      <text x="127" y="432" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">工参 &amp; 候选天线方向图</text>
+      <text x="127" y="450" text-anchor="middle" font-size="11.5" fill="#475569">单 RE 功率（已做带宽换算）</text>
+
+      <!-- Arrows from inputs -->
+      <line x1="224" y1="231" x2="274" y2="231" stroke="#475569" stroke-width="2" marker-end="url(#arr)"/>
+      <line x1="224" y1="301" x2="274" y2="270" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+
+      <!-- Layer 1 -->
+      <rect x="278" y="192" width="276" height="128" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.7" filter="url(#sh)"/>
+      <text x="416" y="214" text-anchor="middle" font-size="13.8" font-weight="700" fill="#1e40af">第一层：纯卫图物理差值修正</text>
+      <line x1="294" y1="223" x2="538" y2="223" stroke="#bfdbfe"/>
+      <text x="292" y="242" font-size="12" fill="#1e3a8a">• 几何+FSPL 判径类型，卫图 2D 射线找反射材质</text>
+      <text x="292" y="261" font-size="12" fill="#1e3a8a">• 镜面反射定律解析求入射角 ψ（无需轮廓矢量）</text>
+      <text x="292" y="280" font-size="12" fill="#1e3a8a">• 室外：P.2040 反射差 + 绕射 − P.833 树冠</text>
+      <text x="292" y="299" font-size="12" fill="#1e3a8a">• 室内：穿透差值(扣 Sionna 透射) + 冻结 δ(f)</text>
+
+      <!-- Arrow L1 -> L2 -->
+      <line x1="554" y1="256" x2="594" y2="256" stroke="#475569" stroke-width="2.2" marker-end="url(#arr)"/>
+
+      <!-- Layer 2 -->
+      <rect x="598" y="192" width="268" height="128" rx="12" fill="#ecfdf5" stroke="#10b981" stroke-width="1.7" filter="url(#sh)"/>
+      <text x="732" y="214" text-anchor="middle" font-size="13.8" font-weight="700" fill="#065f46">第二层：局点-频段整体 Offset</text>
+      <line x1="614" y1="223" x2="850" y2="223" stroke="#a7f3d0"/>
+      <text x="612" y="242" font-size="12" fill="#064e3b">• MR_out 双层中位数算局点底座 β_site</text>
+      <text x="612" y="261" font-size="12" fill="#064e3b">• 叠加冻结频段落差 β_band → 跨频推算</text>
+      <text x="612" y="280" font-size="12" fill="#064e3b">• 天然抗 7dB 噪声与定位误差，护切换带</text>
+      <text x="612" y="299" font-size="12" fill="#064e3b">• 副产物：异常小区 / 地图过时诊断告警</text>
+
+      <!-- MR -> L2 -->
+      <path d="M 224 370 L 732 370 L 732 324" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#arr-g)"/>
+      <text x="480" y="363" text-anchor="middle" font-size="11.8" font-weight="600" fill="#047857">新局点 MR 整体聚合求 Offset（不逐栅格硬贴合，免疫定位误差）</text>
+
+      <!-- L2 -> Output -->
+      <line x1="866" y1="256" x2="904" y2="256" stroke="#0f172a" stroke-width="2.2" marker-end="url(#arr)"/>
+      <rect x="908" y="192" width="142" height="128" rx="12" fill="#0f172a" filter="url(#sh)"/>
+      <text x="979" y="224" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">校准后双 1×9</text>
+      <text x="979" y="246" text-anchor="middle" font-size="12" fill="#93c5fd">室外 &amp; 室内</text>
+      <text x="979" y="268" text-anchor="middle" font-size="11.2" fill="#cbd5e1">角度原封不动</text>
+      <text x="979" y="288" text-anchor="middle" font-size="11.2" fill="#6ee7b7">+ 绝对电平基准</text>
+      <text x="979" y="306" text-anchor="middle" font-size="11.2" fill="#fcd34d">+ 诊断告警清单</text>
+
+      <!-- Downstream -->
+      <path d="M 979 320 L 979 437 L 826 437" fill="none" stroke="#0f172a" stroke-width="2" marker-end="url(#arr)"/>
+      <line x1="224" y1="437" x2="452" y2="437" stroke="#475569" stroke-width="1.8" marker-end="url(#arr)"/>
+      <text x="340" y="429" text-anchor="middle" font-size="11.5" fill="#475569">任意候选 RF 参数（方位角 / 下倾角 / 权值）</text>
+
+      <rect x="456" y="405" width="366" height="64" rx="12" fill="#f8fafc" stroke="#2563eb" stroke-width="1.8" filter="url(#sh)"/>
+      <text x="639" y="431" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">🎯 下游：分场景绝对覆盖评估 &amp; 天线优化</text>
+      <text x="639" y="452" text-anchor="middle" font-size="12" fill="#475569">分别打分道路（室外）与楼宇（室内）· 严格保护切换边界</text>
+    </svg>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="formula">
+      校准后功率 P′<sup>(s)</sup><sub>k</sub>(x) = 原功率 P<sup>(s)</sup><sub>k</sub>(x) + <span class="c1">第一层：纯卫图物理差值 Δ<sup>glob,(s)</sup><sub>k</sub>(f)</span> + <span class="c2">第二层：局点底座 β<sub>site</sub> + 频段落差 β<sub>band</sub></span>
+      &nbsp;&nbsp;<small>（室外/室内两套各自套用，角度 φ, θ 均不变）</small>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. 第一步与第二步参数与物理含义 ============ -->
+<section id="params">
+  <h2>第一步 &amp; 第二步：各涉及哪些参数？对应什么物理含义？</h2>
+
+  <div class="card scrollx" style="margin-bottom:16px">
+    <h3>第一步（已有模型，基于电子地图）：负责算出“骨架”</h3>
+    <table>
+      <tr><th>输出参数</th><th>维度（每栅格、每场景）</th><th>物理含义</th><th>第二步如何对待？</th></tr>
+      <tr><td><b>路径功率增益</b> <code>P<sub>1..3</sub></code></td><td>3 个数（室外/室内各 3 个）</td><td>基站到栅格 Top3 主径在 Sionna <b>缺省材质 + 开启透射</b>下的相对传播增益</td><td><span class="badge b-blue">核心修正对象</span> 按物理差值 + 局点基准修正</td></tr>
+      <tr><td><b>发射方位角</b> <code>φ<sub>1..3</sub></code></td><td>3 个数</td><td>电波离开基站时的水平出发角，决定水平面天线波束增益</td><td><span class="badge b-slate">冻结不动</span> 保留几何骨架，保障 RF 外推</td></tr>
+      <tr><td><b>发射俯仰角</b> <code>θ<sub>1..3</sub></code></td><td>3 个数</td><td>电波离开基站时的垂直出发角，决定下倾角调整时的增益变化</td><td><span class="badge b-slate">冻结不动</span> 同时用于卫图 2D 射线射程窗口估算</td></tr>
+    </table>
+  </div>
+
+  <div class="card scrollx">
+    <h3>第二步（本方案，仅用卫图 + MR）：负责修准“幅度”（离线共学 ~29 个标量）</h3>
+    <table>
+      <tr><th>层级 / 来源</th><th>参数</th><th class="num">数量</th><th>物理含义</th><th>作用对象</th></tr>
+      <tr style="background:var(--slate-l)">
+        <td><span class="badge b-slate">第一层 · 公式直算</span></td>
+        <td><code>Δ<sup>ITU,refl</sup></code> &amp; <code>−(L<sub>BEL</sub>−L<sub>Sionna</sub>)</code></td>
+        <td class="num"><b>0 个</b></td>
+        <td>P.2040 材质反射功率差；目标楼型穿损<b>扣除 Sionna 单板透射</b>后的净补扣量（防双重扣减）</td>
+        <td>反射径 / 室内 3 径</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-blue">第一层 · 离线冻结</span></td>
+        <td>墙面反射微调 <code>δ<sup>(0,1)</sup><sub>refl</sub></code>（5 类×2）</td>
+        <td class="num">10 个</td>
+        <td>真实墙面（窗墙比、墙体粗糙度）与理想平面 ITU 反射公式间的残余修正（含频斜率）</td>
+        <td>室外/室内反射径</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-blue">第一层 · 离线冻结</span></td>
+        <td>室内穿透微调 <code>δ<sup>(0,1)</sup><sub>O2I</sub></code>（4 楼型×2）</td>
+        <td class="num">8 个</td>
+        <td>真实楼宇平均入室纵深、隔墙数、门窗比例与标准穿损中值间的系统修正（含频斜率）</td>
+        <td>仅室内 3 径</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-blue">第一层 · 离线冻结</span></td>
+        <td>绕射偏置 <code>δ<sup>(0,1)</sup><sub>diff</sub></code></td>
+        <td class="num">2 个</td>
+        <td>Sionna 屋顶/墙角绕射计算与真实城市绕射之间的系统偏差</td>
+        <td>室外/室内绕射径</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-blue">第一层 · 离线冻结</span></td>
+        <td>树冠衰减曲线 <code>(γ<sub>0</sub>,α<sub>γ</sub>,A<sub>1</sub>,α<sub>m</sub>)</code></td>
+        <td class="num">4 个</td>
+        <td>将密林标准 ITU-R P.833 衰减率与上限微调至城市高大乔木/绿化带特性</td>
+        <td>穿过树冠的各径</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-blue">第二层 · 离线冻结</span></td>
+        <td>频段固有落差 <code>β<sub>band</sub></code>（4 频−1）</td>
+        <td class="num">3 个</td>
+        <td>低频无源馈线 vs 中频有源 AAU 硬件损耗、UE 接收天线效率随频段的固定差异 → <b>跨频钥匙</b></td>
+        <td>对应频段全网</td>
+      </tr>
+      <tr>
+        <td><span class="badge b-blue">第二层 · 离线冻结</span></td>
+        <td>MR/路测口径差 <code>Δ<sub>MR-DT</sub>(f)</code></td>
+        <td class="num">2 个</td>
+        <td>现网商用手机（手持/口袋/保护壳姿态）与路测测试机间的 1–3 dB 固定差异</td>
+        <td>仅 MR 对齐/求解</td>
+      </tr>
+      <tr style="background:var(--green-l)">
+        <td><span class="badge b-green">第二层 · 现场闭式算</span></td>
+        <td>新局点共性底座 <code>β<sub>site</sub></code></td>
+        <td class="num"><b>1 个/局点</b></td>
+        <td>吸收仿真绝对基准、当地平均终端与整体链路预算偏移（双层中位数秒算，不微调网络）</td>
+        <td>该局点全部频段</td>
+      </tr>
+    </table>
+    <div class="note">✅ <b>为什么不用电子地图也能算反射入射角？</b> 沿反射径发射角在卫图找到等效反射点 P 后，入射向量 u₁（基站→P）与反射向量 u₂（P→栅格）已知，由镜面反射定律直接解析得出 <code>ψ = ½ arccos(−u₁·u₂)</code>，完全不需要墙面轮廓矢量！</div>
+  </div>
+</section>
+
+<!-- ============ 4. 跨频段能力 ============ -->
+<section id="xband">
+  <h2>新局点只有单频段 MR，怎么跨频段校准？</h2>
+  <div class="card">
+    <p style="margin-top:0">发射功率<b>已做带宽换算</b>，因此同局点不同频段间只剩稳定的硬件/终端频段固有落差（由存量多频段学好冻结）。举例：新局点<b>只有 2.6 GHz MR</b>，要预测 <b>3.5 GHz</b>：</p>
+    <div class="xband">
+      <div class="xstep" style="border-color:var(--blue-b);background:var(--blue-l)">
+        <div class="n">Step 1 · 单频段定底座</div>
+        <p style="margin:0;font-size:14px">用 2.6G 室外 MR 算得 <code>β<sub>site,2.6G</sub></code>，减掉冻结的 2.6G 频段偏置，得到该局点的<b>跨频共性底座 β<sub>site</sub></b>。</p>
+      </div>
+      <div class="xarr">➜</div>
+      <div class="xstep" style="border-color:var(--green-b);background:var(--green-l)">
+        <div class="n">Step 2 · 叠加目标频段差</div>
+        <p style="margin:0;font-size:14px">底座 <code>β<sub>site</sub></code> 加上 3.5G 固有偏置 <code>β<sub>band,3.5G</sub></code>，直接得到 3.5G 局点绝对电平基准（无需 3.5G MR）。</p>
+      </div>
+      <div class="xarr">➜</div>
+      <div class="xstep" style="border-color:var(--purple-b);background:var(--purple-l)">
+        <div class="n">Step 3 · 物理公式连续外推</div>
+        <p style="margin:0;font-size:14px">第一层的 ITU 公式（P.2040 / P.2109 / P.833）与 <code>log₁₀(f/2.6)</code> 斜率天然按 3.5 GHz 连续算出材质与穿损差。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. 端到端实战算例（纯两层） ============ -->
+<section id="example">
+  <h2>端到端实战例子（纯两层 · 真实数字一步步算完）</h2>
+  <div class="card">
+    <div class="ex-head">
+      <div class="ex-chip">📍 <b>场景</b>：新局点 S_new · 距基站 350m 混合栅格 G(42,58)</div>
+      <div class="ex-chip">🎯 <b>目标频段</b>：3.5 GHz（该局点<b>只有 2.6 GHz MR</b>）</div>
+      <div class="ex-chip">⚡ <b>发射功率</b>：单 RE 功率 P<sup>ref</sup> = +18.0 dBm（已带宽换算）</div>
+      <div class="ex-chip">🛰️ <b>卫图识别</b>：室外道路含 10m 高大树冠、侧向彩钢瓦厂房；室内为 Low-E 玻璃幕墙写字楼</div>
+    </div>
+
+    <div class="grid g2">
+      <!-- 室外 -->
+      <div style="border:1px solid var(--blue-b);border-radius:12px;padding:16px;background:#fafcff">
+        <h3 style="color:#1e40af">🛣️ 分支 A：室外 1×9（主干道）</h3>
+        <div class="ex-step">
+          <div class="st-t">0. 第一步原始输出（角度固定不动）</div>
+          <div class="mono">P<sub>out</sub> = [<b>−94.0</b> (LoS), <b>−104.0</b> (反射), <b>−107.0</b> (绕射)] dB</div>
+          <div class="muted" style="font-size:13px">当前下倾角 6° 增益 G = [14.0, 8.0, 13.5] dBi → 未校准 RSRP = <b>−61.7 dBm</b></div>
+        </div>
+        <div class="ex-step">
+          <div class="st-t">1. 第一层：纯卫图物理差值（冻结 ~29 参数）</div>
+          <ul style="margin:4px 0 0;padding-left:18px;font-size:13.5px">
+            <li>径 1（LoS 穿过 10m 高大树冠）：P.833 衰减 <b>−6.0 dB</b> → −100.0</li>
+            <li>径 2（卫图 2D 射线命中彩钢瓦屋顶）：P.2040 金属反射差 +7.8 + 偏置 +0.2 = <b>+8.0 dB</b> → −96.0 <span class="muted">（金属反射跃升最强径！）</span></li>
+            <li>径 3（绕射）：全局绕射偏置 <b>−0.5 dB</b> → −107.5</li>
+          </ul>
+          <div class="muted" style="font-size:13px;margin-top:3px">第一层后 RSRP = <b>−65.5 dBm</b></div>
+        </div>
+        <div class="ex-step">
+          <div class="st-t">2. 第二层：2.6G 单频 MR 跨频推算 3.5G Offset</div>
+          <div style="font-size:13.5px">新局点 2.6G 室外 MR 算得 <code>−5.4 dB</code>；扣 2.6G 频偏 0.0 得底座 <code>−5.4</code>；叠加 3.5G 频偏 <code>−1.2</code> → <b>β<sub>site,3.5G</sub> = −6.6 dB</b>。</div>
+          <div class="mono" style="margin-top:3px">3 径同减 6.6 → <b>[−106.6, −102.6, −114.1]</b> ｜ 最终室外 RSRP = <b>−72.1 dBm</b></div>
+        </div>
+        <div class="ex-res">
+          📡 <b>下游 RF 外推（下倾角 6° → 8°）</b>：新方向图增益 G′ = [15.8, 7.2, 15.0] dBi（主径 +1.8，侧向金属反射径 −0.8）→ 预估新室外 RSRP = <b>−71.1 dBm（净增益 +1.0 dB）</b>。
+        </div>
+      </div>
+
+      <!-- 室内 -->
+      <div style="border:1px solid var(--purple-b);border-radius:12px;padding:16px;background:#fcfaff">
+        <h3 style="color:#5b21b6">🏢 分支 B：室内 1×9（Low-E 玻璃幕墙写字楼）</h3>
+        <div class="ex-step in">
+          <div class="st-t">0. 第一步原始输出（Sionna 已开启透射）</div>
+          <div class="mono">P<sub>in</sub> = [<b>−104.5</b> (直射穿墙), <b>−111.0</b> (反射穿墙), <b>−115.0</b> (绕射穿墙)] dB</div>
+          <div class="muted" style="font-size:13px">注：Sionna 默认 10cm 混凝土单板已扣 10.4 dB。当前增益 G = [14.0, 10.5, 9.0] dBi → 未校准 RSRP = <b>−72.0 dBm</b></div>
+        </div>
+        <div class="ex-step in">
+          <div class="st-t">1. 第一层：穿透差值修正（绝不重复扣减！）</div>
+          <ul style="margin:4px 0 0;padding-left:18px;font-size:13.5px">
+            <li>DINOv3 识别为 Low-E 幕墙楼：P.2109 穿损 30.9 − Sionna 已扣 10.4 = 补扣 20.5 dB，加离线偏置 +1.5 = <b>净补扣 −19.0 dB</b></li>
+            <li>径 1：−19.0 → −123.5；径 2（叠加普通玻璃反射差 +0.7）：−18.3 → −129.3；径 3（叠加绕射 −0.5）：−19.5 → −134.5</li>
+          </ul>
+          <div class="muted" style="font-size:13px;margin-top:3px">第一层后 RSRP = <b>−90.9 dBm</b></div>
+        </div>
+        <div class="ex-step in">
+          <div class="st-t">2. 第二层：共用同一个局点 3.5G Offset</div>
+          <div style="font-size:13.5px">与室外严格共用 <b>β<sub>site,3.5G</sub> = −6.6 dB</b>（不破坏室内外与相邻小区相对电平关系）。</div>
+          <div class="mono" style="margin-top:3px">3 径同减 6.6 → <b>[−130.1, −135.9, −141.1]</b> ｜ 最终室内 RSRP = <b>−97.5 dBm</b></div>
+        </div>
+        <div class="ex-res" style="background:var(--purple-l);border-color:var(--purple-b)">
+          📡 <b>下游 RF 外推（下倾角 6° → 8°）</b>：新方向图增益 G′ = [15.8, 11.2, 8.2] dBi → 预估新室内 RSRP = <b>−95.9 dBm（净增益 +1.7 dB）</b>，精准量化室内覆盖改善！
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 6. 卫图类别够不够用？ ============ -->
+<section id="classes">
+  <h2>卫图 DINOv3 类别设计：现在的分类足够吗？</h2>
+  <div class="grid g3">
+    <div class="card" style="border-top:4px solid var(--blue)">
+      <h3>室外反射材质：精简为 5 类</h3>
+      <ul style="padding-left:18px;margin:6px 0 0;font-size:13.8px">
+        <li><b>混凝土 / 现代抹灰</b>（基准，合并大理石）</li>
+        <li><b>砖混 / 老旧建筑</b>（−1.4 dB）</li>
+        <li><b>玻璃幕墙 / 商业立面</b>（+0.7 dB）</li>
+        <li><b>金属 / 彩钢瓦厂房与屋顶</b>（<b>+7.8 dB</b>，必留！）</li>
+        <li><b>🆕 水体（江河/湖泊）</b>（+5.8 dB，靠水局点建议加上）</li>
+        <li class="muted">❌ 删除石膏板/天花板等室内装修类（卫图不可见）</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:4px solid var(--purple)">
+      <h3>室内 O2I 楼型：细化到 4–5 类（最值钱！）</h3>
+      <ul style="padding-left:18px;margin:6px 0 0;font-size:13.8px">
+        <li><b>老旧砖混 / 城中村</b>（低穿损 ~13–16 dB）</li>
+        <li><b>🆕 常规现代混凝土住宅</b>（补齐标准缺失的中档 ~19–23 dB）</li>
+        <li><b>Low-E 玻璃幕墙写字楼</b>（高穿损 ~28–31 dB）</li>
+        <li><b>工业彩钢瓦金属厂房</b>（强屏蔽 ~25–35 dB）</li>
+        <li><b>(可选) 超大纵深商场/医院</b>（巨型单体，纵深大）</li>
+      </ul>
+    </div>
+    <div class="card" style="border-top:4px solid var(--green)">
+      <h3>植被掩码：必须区分高矮！</h3>
+      <ul style="padding-left:18px;margin:6px 0 0;font-size:13.8px">
+        <li><b>✅ 高大乔木树冠 / 密林</b>：计入 d<sub>veg</sub>，按 P.833 扣衰减</li>
+        <li><b>❌ 草坪 / 低矮灌木</b>：几乎不挡宏站信号，<b>必须排除</b>，切勿混算！</li>
+        <li style="margin-top:8px"><b>原则</b>：3 个局点样本下，4–5 类刚好兼顾物理区分度与统计稳健性，不贪多。</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. 国际标准速查 ============ -->
+<section id="std">
+  <h2>国际标准材质与穿损量级速查（以 3.5 GHz 为例）</h2>
+  <div class="card scrollx">
+    <table>
+      <tr><th>物理效应</th><th>引用标准</th><th>典型类型对比（3.5 GHz 实算值）</th><th>工程直觉</th></tr>
+      <tr>
+        <td><b>墙面反射差</b><br><span class="muted">45° 入射，相对混凝土</span></td>
+        <td>ITU-R P.2040<br><span class="muted">Table 3</span></td>
+        <td>砖 <b>−1.4 dB</b> ｜ 普通玻璃 <b>+0.7 dB</b> ｜ 大理石 <b>+1.1 dB</b> ｜ 木材 <b>−6.4 dB</b> ｜ 金属 <b>+7.8 dB</b></td>
+        <td>普通墙面反射差 1–2 dB，金属厂房与水体差异显著</td>
+      </tr>
+      <tr>
+        <td><b>Sionna 缺省透射</b><br><span class="muted">默认壁厚 10 cm</span></td>
+        <td>ITU-R P.2040<br><span class="muted">单层板模型</span></td>
+        <td>混凝土(10cm) <b>10.4 dB</b> ｜ 砖(10cm) <b>3.8 dB</b> ｜ 普通玻璃(1cm) <b>3.2 dB</b></td>
+        <td>室内校准必须先扣除这一项，避免双重扣减</td>
+      </tr>
+      <tr>
+        <td><b>建筑 O2I 穿损</b><br><span class="muted">传统 vs 节能/镀膜</span></td>
+        <td>ITU-R P.2109<br>3GPP 38.901</td>
+        <td>P.2109 中值：传统楼 <b>15.7 dB</b> vs 节能/Low-E 楼 <b>30.9 dB</b>（差 <b>15.2 dB</b>）<br>38.901 外墙：Low-loss <b>12.7 dB</b> vs High-loss <b>26.9 dB</b>（+0.5·d<sub>in</sub>）</td>
+        <td>卫图区分楼型在 <b>O2I 场景收益最大</b></td>
+      </tr>
+      <tr>
+        <td><b>高大树冠衰减</b><br><span class="muted">穿行距离 d（m）</span></td>
+        <td>ITU-R P.833<br><span class="muted">饱和指数模型</span></td>
+        <td>衰减率 γ ≈ <b>0.5–0.9 dB/m</b>，密林上限 A<sub>m</sub> ≈ <b>38–43 dB</b></td>
+        <td>穿行 10–15 m 高大树冠即可带来 5–10 dB 损耗</td>
+      </tr>
+    </table>
+
+    <details>
+      <summary>📖 点击展开：完整国际标准参数表（0.7 / 1.8 / 2.6 / 3.5 / 4.9 GHz 全频段查表）</summary>
+      <div class="grid g2">
+        <div class="scrollx">
+          <p style="margin:0 0 6px;font-weight:700">① ITU-R P.2040（Table 3）电磁参数（ε'<sub>r</sub>=af<sup>b</sup>, σ=cf<sup>d</sup>）</p>
+          <table>
+            <tr><th>材质（Sionna ID）</th><th class="num">a</th><th class="num">b</th><th class="num">c</th><th class="num">d</th></tr>
+            <tr><td>混凝土 <code>itu_concrete</code></td><td class="num">5.24</td><td class="num">0</td><td class="num">0.0462</td><td class="num">0.7822</td></tr>
+            <tr><td>砖 <code>itu_brick</code></td><td class="num">3.91</td><td class="num">0</td><td class="num">0.0238</td><td class="num">0.16</td></tr>
+            <tr><td>玻璃 <code>itu_glass</code></td><td class="num">6.31</td><td class="num">0</td><td class="num">0.0036</td><td class="num">1.3394</td></tr>
+            <tr><td>大理石 <code>itu_marble</code></td><td class="num">7.074</td><td class="num">0</td><td class="num">0.0055</td><td class="num">0.9262</td></tr>
+            <tr><td>木材 <code>itu_wood</code></td><td class="num">1.99</td><td class="num">0</td><td class="num">0.0047</td><td class="num">1.0718</td></tr>
+            <tr><td>金属 <code>itu_metal</code></td><td class="num">1</td><td class="num">0</td><td class="num">10<sup>7</sup></td><td class="num">0</td></tr>
+            <tr><td>中干地面 <code>itu_medium_dry_ground</code></td><td class="num">15</td><td class="num">−0.1</td><td class="num">0.035</td><td class="num">1.63</td></tr>
+          </table>
+        </div>
+        <div class="scrollx">
+          <p style="margin:0 0 6px;font-weight:700">② 3GPP TR 38.901（Table 7.4.3-1/2）穿损 (dB)</p>
+          <table>
+            <tr><th>项（公式 f 为 GHz）</th><th class="num">0.7G</th><th class="num">1.8G</th><th class="num">2.6G</th><th class="num">3.5G</th><th class="num">4.9G</th></tr>
+            <tr><td>混凝土 <code>5+4f</code></td><td class="num">7.8</td><td class="num">12.2</td><td class="num">15.4</td><td class="num">19.0</td><td class="num">24.6</td></tr>
+            <tr><td>普通玻璃 <code>2+0.2f</code></td><td class="num">2.1</td><td class="num">2.4</td><td class="num">2.5</td><td class="num">2.7</td><td class="num">3.0</td></tr>
+            <tr><td>IRR 镀膜玻璃 <code>23+0.3f</code></td><td class="num">23.2</td><td class="num">23.5</td><td class="num">23.8</td><td class="num">24.1</td><td class="num">24.5</td></tr>
+            <tr><td><b>Low-loss 建筑</b> (σ=4.4)</td><td class="num">10.2</td><td class="num">11.7</td><td class="num">12.3</td><td class="num"><b>12.7</b></td><td class="num">13.1</td></tr>
+            <tr><td><b>High-loss 建筑</b> (σ=6.5)</td><td class="num">17.8</td><td class="num">21.7</td><td class="num">24.4</td><td class="num"><b>26.9</b></td><td class="num">29.5</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="scrollx" style="margin-top:14px">
+        <p style="margin:0 0 6px;font-weight:700">③ ITU-R P.2109 中值穿损 &amp; Sionna 10cm 混凝土补扣量 (dB)</p>
+        <table>
+          <tr><th>频段</th><th class="num">Sionna 10cm 混凝土</th><th class="num">P.2109 传统 (0°/20°)</th><th class="num">P.2109 节能 (0°/20°)</th><th class="num">0° 补扣量 (传统 / 节能)</th><th class="num">P.833 树冠 γ (dB/m)</th></tr>
+          <tr><td><b>0.7 GHz</b></td><td class="num">3.32</td><td class="num">14.1 / 17.2</td><td class="num">31.6 / 34.3</td><td class="num">−10.8 / −28.3</td><td class="num">0.10–0.30</td></tr>
+          <tr><td><b>1.8 GHz</b></td><td class="num">6.61</td><td class="num">14.8 / 18.4</td><td class="num">30.6 / 33.4</td><td class="num">−8.2 / −23.9</td><td class="num">0.30–0.60</td></tr>
+          <tr><td><b>2.6 GHz</b></td><td class="num">8.14</td><td class="num">15.3 / 19.0</td><td class="num">30.6 / 33.6</td><td class="num">−7.2 / −22.5</td><td class="num">0.50–0.90</td></tr>
+          <tr><td><b>3.5 GHz</b></td><td class="num"><b>10.36</b></td><td class="num"><b>15.7 / 19.5</b></td><td class="num"><b>30.9 / 34.1</b></td><td class="num"><b>−5.4 / −20.5</b></td><td class="num"><b>0.50–0.90</b></td></tr>
+          <tr><td><b>4.9 GHz</b></td><td class="num">12.98</td><td class="num">16.3 / 20.1</td><td class="num">31.5 / 35.0</td><td class="num">−3.3 / −18.5</td><td class="num">0.90–1.50</td></tr>
+        </table>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ============ 8. 验证与路线图 ============ -->
+<section id="plan">
+  <h2>验证方案与实施路线图</h2>
+  <div class="road" style="margin-bottom:16px">
+    <div class="phase"><div class="p">P0</div><b>对齐与基线</b>
+      <ul><li>确认 Sionna 默认材质/壁厚与角度定义</li><li>路测标定定位误差 &amp; 抽查角度</li><li>跑通 B0 / B1 基线</li></ul></div>
+    <div class="phase"><div class="p">P1</div><b>纯卫图物理模块</b>
+      <ul><li>实现路径判定与 2D 卫图射线</li><li>镜面定律入射角 + 物理差值</li><li>跑 B2（确认无双重扣减）</li></ul></div>
+    <div class="phase"><div class="p">P2</div><b>离线标定冻结</b>
+      <ul><li>室外/室内解耦拟合 ~29 标量</li><li>标定频段落差与 MR/DT 差</li><li>留一局点/单频跨频/留一波束检验</li></ul></div>
+    <div class="phase"><div class="p">P3</div><b>推理与交付</b>
+      <ul><li>新局点毫秒级推理流水线</li><li>异常小区/地图过时告警</li><li>对接下游 RF 天线参数优化</li></ul></div>
+  </div>
+  <div class="card" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;background:var(--blue-l);border-color:var(--blue-b)">
+    <div><b>🎬 现场动态演示 Demo 已就绪</b>：一键连续播放「原始多径 → 纯卫图射线扫描材质/树冠 → 第一层物理差值全图扫描 → 第二层 5% 稀疏 MR 汇聚整体对齐 → 最终覆盖评估卷帘对比」，支持点击地图任意栅格查看其 1×9 实时修正过程。</div>
+    <a class="demo-btn" href="multipath_calibration_demo.html">▶ 启动交互式 Demo</a>
+  </div>
+</section>
+
+</main>
+<footer>多径幅度校准方案 v4.0（纯两层 · 零地图依赖）· 完整数学公式与代码见 multipath_amp_calibration_plan.md</footer>
+</body>
+</html>
