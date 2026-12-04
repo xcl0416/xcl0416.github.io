@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>多径幅度校准 · 动态过程演示（覆盖评估版）</title>
+<style>
+  :root{
+    --bg:#0b1120; --surface:#111827; --card:#1e293b; --line:#334155;
+    --ink:#f8fafc; --muted:#94a3b8;
+    --blue:#38bdf8; --indigo:#6366f1; --green:#10b981; --amber:#f59e0b; --purple:#a855f7; --red:#ef4444;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+       background:var(--bg);color:var(--ink);font-size:13.8px;line-height:1.5}
+
+  header{background:linear-gradient(90deg,#0f172a,#1e3a8a 55%,#0f172a);border-bottom:1px solid #1e40af;
+         padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+  header h1{margin:0;font-size:18.5px;display:flex;align-items:center;gap:8px}
+  header .sub{font-size:12.2px;color:#bfdbfe;margin-top:2px}
+  .top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .seg{display:inline-flex;background:#0f172a;border:1px solid #334155;border-radius:9px;padding:3px;gap:3px}
+  .seg button{background:transparent;border:none;color:#94a3b8;padding:5px 11px;border-radius:6px;cursor:pointer;font-size:12.5px;font-weight:600;transition:.15s}
+  .seg button.on{background:#2563eb;color:#fff}
+  .seg button.on.in-on{background:#7c3aed}
+  .seg button.on.xb-on{background:#059669}
+  .link-btn{color:#93c5fd;text-decoration:none;border:1px solid #334155;padding:6px 11px;border-radius:8px;font-size:12.5px}
+  .link-btn:hover{border-color:#60a5fa;color:#fff}
+
+  /* Playback & Timeline bar */
+  .playbar{background:#111827;border-bottom:1px solid #1e293b;padding:10px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .play-btn{background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;padding:8px 16px;border-radius:9px;
+            font-weight:700;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 10px rgba(16,185,129,.35)}
+  .play-btn:hover{filter:brightness(1.08)}
+  .play-btn.playing{background:linear-gradient(135deg,#f59e0b,#d97706);box-shadow:0 2px 10px rgba(245,158,11,.35)}
+  .sec-btn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;padding:7px 11px;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:600}
+  .sec-btn:hover{border-color:#38bdf8;color:#fff}
+
+  .stages{display:flex;gap:6px;flex:1;min-width:340px;flex-wrap:wrap}
+  .st-btn{flex:1;min-width:110px;background:#1e293b;border:1px solid #334155;border-radius:9px;padding:6px 9px;cursor:pointer;
+          text-align:left;color:#94a3b8;transition:.2s;position:relative;overflow:hidden}
+  .st-btn .s-num{font-size:10.5px;font-weight:700;text-transform:uppercase;opacity:.8}
+  .st-btn .s-name{font-size:12.5px;font-weight:700;color:#e2e8f0}
+  .st-btn.active{border-color:#38bdf8;background:#0c4a6e;color:#e0f2fe}
+  .st-btn.active .s-name{color:#fff}
+  .st-btn.done{border-color:#10b981}
+  .st-prog{position:absolute;left:0;bottom:0;height:3px;background:#38bdf8;width:0%;transition:width .1s linear}
+
+  /* Narrator banner */
+  .narrator{background:linear-gradient(90deg,rgba(37,99,235,.22),rgba(124,58,237,.16));border-bottom:1px solid #1e3a8a;
+            padding:8px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .nar-text{font-size:13.8px;color:#e0f2fe;font-weight:500}
+  .nar-text b{color:#38bdf8}
+  .nar-hint{font-size:12px;color:#93c5fd;white-space:nowrap}
+
+  /* Main layout */
+  .grid{max-width:1420px;margin:12px auto;padding:0 14px 28px;display:grid;grid-template-columns:1.25fr 1fr;gap:14px;align-items:start}
+  @media (max-width:1060px){.grid{grid-template-columns:1fr}}
+
+  .panel{background:var(--surface);border:1px solid #1e293b;border-radius:14px;padding:13px 15px;margin-bottom:12px}
+  .panel-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px;gap:8px;flex-wrap:wrap}
+  .panel-hd h2{margin:0;font-size:14.8px;color:#f1f5f9;display:flex;align-items:center;gap:7px}
+  .pill{font-size:11.2px;font-weight:700;padding:2px 8px;border-radius:999px;background:#1e3a8a;color:#93c5fd}
+  .pill.g{background:#064e3b;color:#6ee7b7}
+  .pill.p{background:#4c1d95;color:#ddd6fe}
+  .pill.a{background:#78350f;color:#fde68a}
+
+  /* Map Canvas */
+  .canvas-wrap{position:relative;border-radius:11px;overflow:hidden;border:1px solid #334155;background:#020617}
+  #mapCanvas{display:block;width:100%;height:auto;cursor:crosshair}
+  .map-footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:9px;font-size:12px;color:#94a3b8}
+  .cbar{display:inline-flex;align-items:center;gap:6px}
+  .grad-rsrp{width:130px;height:10px;border-radius:999px;background:linear-gradient(90deg,#1d4ed8,#06b6d4,#22c55e,#eab308,#ef4444)}
+  .grad-err{width:130px;height:10px;border-radius:999px;background:linear-gradient(90deg,#3b82f6,#10b981,#f59e0b,#ef4444)}
+  .view-tabs{display:inline-flex;gap:4px}
+  .vtab{background:#1e293b;border:1px solid #334155;color:#cbd5e1;padding:3px 9px;border-radius:6px;font-size:11.8px;cursor:pointer;font-weight:600}
+  .vtab.on{background:#38bdf8;color:#0f172a;border-color:#38bdf8}
+
+  /* 1x9 Surgery Deck */
+  .vec-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .path-row{background:#0f172a;border:1px solid #334155;border-radius:11px;padding:9px 11px;transition:.25s}
+  .path-row.lit{border-color:#38bdf8;box-shadow:0 0 0 1px rgba(56,189,248,.45)}
+  .pr-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap}
+  .pr-title{font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .slots{display:grid;grid-template-columns:1.1fr 0.72fr 0.72fr;gap:6px;align-items:center}
+  .slot{background:#1e293b;border:1px solid #334155;border-radius:8px;padding:5px 8px;font-variant-numeric:tabular-nums}
+  .slot.lock-slot{background:#0f172a;border-style:dashed;border-color:#475569;color:#94a3b8}
+  .slot.pow-slot{background:linear-gradient(90deg,#1e293b,#0c4a6e);border-color:#0284c7}
+  .slot .sk{font-size:10.5px;color:#94a3b8;display:flex;justify-content:space-between}
+  .slot .sv{font-size:14px;font-weight:800;color:#fff;margin-top:1px}
+  .slot.lock-slot .sv{font-size:13px;color:#cbd5e1;font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;min-height:22px}
+  .chip{font-size:11.3px;font-weight:700;padding:2px 7px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;animation:pop .25s ease-out}
+  @keyframes pop{from{transform:scale(.82);opacity:0}to{transform:scale(1);opacity:1}}
+  .ch-l1{background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.45);color:#7dd3fc}
+  .ch-pen{background:rgba(168,85,247,.2);border:1px solid rgba(168,85,247,.55);color:#e9d5ff}
+  .ch-l2{background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.5);color:#6ee7b7}
+  .ch-dim{background:#1e293b;border:1px solid #334155;color:#64748b}
+
+  /* Evaluation KPIs & Histogram */
+  .eval-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+  .ek{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:9px 10px}
+  .ek .k{font-size:11px;color:#94a3b8}
+  .ek .v{font-size:20px;font-weight:800;margin:2px 0;font-variant-numeric:tabular-nums}
+  .ek .s{font-size:11px;color:#64748b}
+  .ek.good{border-color:#10b981;background:rgba(16,185,129,.09)}
+  .ek.good .v{color:#34d399}
+  .ek.warn .v{color:#f87171}
+  .ek.mid .v{color:#38bdf8}
+
+  #histCanvas{display:block;width:100%;height:auto;background:#0f172a;border-radius:10px;border:1px solid #334155}
+  .cell-compare{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px;background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px 10px;text-align:center}
+  .cc-k{font-size:11px;color:#94a3b8}
+  .cc-v{font-size:15.5px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:1px}
+  .slider-row{display:flex;align-items:center;gap:8px;margin-top:8px;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:12px;color:#cbd5e1}
+  .slider-row input{flex:1;accent-color:#38bdf8;cursor:pointer}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🛰️ 多径幅度校准 · 动态过程演示 <span class="pill g">覆盖评估版 · 纯两层 · 零电子地图</span></h1>
+    <div class="sub">动态观看：第一步原始多径 → 纯卫图射线找材质/树冠 → 第一层物理差值修正 → 第二层稀疏 MR 局点整体对齐 → 最终精准覆盖评估</div>
+  </div>
+  <div class="top-actions">
+    <div class="seg" id="modeSeg">
+      <button class="on" onclick="setScenario('outdoor', this)">🛣️ 室外评估 (3.5G)</button>
+      <button onclick="setScenario('indoor', this)">🏢 室内评估 (3.5G · 防重扣)</button>
+      <button onclick="setScenario('xband', this)">🔄 2.6G单频跨频→3.5G</button>
+    </div>
+    <a class="link-btn" href="multipath_amp_calibration_overview.html">← 项目全景页</a>
+  </div>
+</header>
+
+<!-- Playback & 5-Stage Timeline -->
+<div class="playbar">
+  <button class="play-btn" id="btnPlay" onclick="togglePlay()">▶ 播放完整修正动画</button>
+  <button class="sec-btn" onclick="replayCurrent()">↺ 重播本步</button>
+  <div class="stages">
+    <button class="st-btn" id="st0" onclick="jumpStage(0)">
+      <div class="s-num">Stage 0</div><div class="s-name">原始多径（未校准）</div><div class="st-prog" id="pg0"></div>
+    </button>
+    <button class="st-btn" id="st1" onclick="jumpStage(1)">
+      <div class="s-num">Stage 1</div><div class="s-name">卫图射线扫描材质</div><div class="st-prog" id="pg1"></div>
+    </button>
+    <button class="st-btn" id="st2" onclick="jumpStage(2)">
+      <div class="s-num">Stage 2</div><div class="s-name">第一层：物理差值修幅</div><div class="st-prog" id="pg2"></div>
+    </button>
+    <button class="st-btn" id="st3" onclick="jumpStage(3)">
+      <div class="s-num">Stage 3</div><div class="s-name">第二层：稀疏MR整体对齐</div><div class="st-prog" id="pg3"></div>
+    </button>
+    <button class="st-btn" id="st4" onclick="jumpStage(4)">
+      <div class="s-num">Stage 4</div><div class="s-name">最终覆盖评估对比</div><div class="st-prog" id="pg4"></div>
+    </button>
+  </div>
+</div>
+
+<div class="narrator">
+  <div class="nar-text" id="narText">点击「▶ 播放完整修正动画」，或点击下方地图中的任意栅格，实时查看它是怎么一步步被校准的！</div>
+  <div class="nar-hint">👆 提示：可随时点击地图中任意楼宇/道路栅格切换观察点</div>
+</div>
+
+<div class="grid">
+  <!-- ================= LEFT: 2D DYNAMIC COVERAGE & RAY STAGE ================= -->
+  <div class="panel">
+    <div class="panel-hd">
+      <h2>🗺️ 小区 2km×2km 覆盖评估舞台 <span class="pill" id="mapPill">室外 RSRP 覆盖图</span></h2>
+      <div class="view-tabs">
+        <button class="vtab on" id="vtRsrp" onclick="setViewMode('rsrp')">RSRP 覆盖图</button>
+        <button class="vtab" id="vtErr" onclick="setViewMode('err')">与真值误差图</button>
+        <button class="vtab" id="vtSat" onclick="setViewMode('sat')">纯卫图材质</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="mapCanvas" width="768" height="512"></canvas>
+    </div>
+
+    <div class="slider-row" id="wipeRow" style="display:none">
+      <span>🔍 <b>修正前后卷帘对比</b>（左：未校准 ｜ 右：两层校准后）</span>
+      <input type="range" id="rngWipe" min="0" max="100" value="50">
+      <span id="lblWipe" style="width:36px;text-align:right">50%</span>
+    </div>
+
+    <div class="map-footer">
+      <div class="cbar" id="cbarRsrp">
+        <span>−120 dBm(弱覆盖)</span><span class="grad-rsrp"></span><span>−60 dBm(强覆盖)</span>
+      </div>
+      <div class="cbar" id="cbarErr" style="display:none">
+        <span>0 dB(精准)</span><span class="grad-err"></span><span>&gt;15 dB(大偏差)</span>
+      </div>
+      <div>🟡 闪烁点 = 5% 稀疏带噪 MR（7dB 噪声+定位误差） ｜ ⬜ 白框 = 当前解剖栅格</div>
+    </div>
+  </div>
+
+  <!-- ================= RIGHT: 1x9 SURGERY DECK + EVALUATION ================= -->
+  <div>
+    <!-- Selected Grid 1x9 Surgery Panel -->
+    <div class="panel">
+      <div class="panel-hd">
+        <h2>🔬 当前栅格 <span id="selCoord" style="color:#38bdf8">(15, 9)</span> 的 1×9 多径手术台</h2>
+        <span class="pill p" id="selTypePill">Low-E 玻璃幕墙</span>
+      </div>
+      <div class="vec-grid" id="vecDeck"></div>
+
+      <div class="cell-compare">
+        <div>
+          <div class="cc-k">该栅格未校准 RSRP</div>
+          <div class="cc-v" id="ccRaw" style="color:#f87171">-71.2 dBm</div>
+        </div>
+        <div>
+          <div class="cc-k">当前阶段预测 RSRP</div>
+          <div class="cc-v" id="ccCur" style="color:#38bdf8">-96.8 dBm</div>
+        </div>
+        <div>
+          <div class="cc-k">该栅格真实 RSRP（参考）</div>
+          <div class="cc-v" id="ccGt" style="color:#34d399">-97.4 dBm</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Full-Map Evaluation Metrics + Live Error Distribution Histogram -->
+    <div class="panel">
+      <div class="panel-hd">
+        <h2>📊 全图覆盖评估成绩单（384 个栅格实时统计）</h2>
+        <span class="pill g" id="evalTag">实时计算</span>
+      </div>
+
+      <div class="eval-kpis">
+        <div class="ek warn" id="ekRmse">
+          <div class="k">全图 RSRP RMSE</div>
+          <div class="v" id="valRmse">12.4 dB</div>
+          <div class="s" id="subRmse">未校准误差大</div>
+        </div>
+        <div class="ek mid" id="ekBias">
+          <div class="k">全图平均偏差 (Mean Bias)</div>
+          <div class="v" id="valBias">+9.8 dB</div>
+          <div class="s" id="subBias">系统性偏乐观</div>
+        </div>
+        <div class="ek good" id="ekWeak">
+          <div class="k">弱覆盖识别准确度 (F1)</div>
+          <div class="v" id="valWeak">48%</div>
+          <div class="s" id="subWeak">阈值 &lt; −100 dBm</div>
+        </div>
+      </div>
+
+      <canvas id="histCanvas" width="540" height="175"></canvas>
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#94a3b8;margin-top:5px">
+        <span id="l2Summary">第二层状态：尚未执行局点整体对齐</span>
+        <span>理想分布：居中对齐 0 dB 且窄尖</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== 1. REALISTIC 24x16 CITY SCENE & PHYSICS ====================
+const COLS = 24, ROWS = 16, CELL_PX = 32;
+const BS_C = 3, BS_R = 8; // Base station grid coords
+const P_REF = 18.0;       // dBm per RE (bandwidth already converted)
+const WEAK_TH = -100.0;   // Weak coverage evaluation threshold (dBm)
+
+// Deterministic PRNG for reproducible realistic MR noise & sparse sampling
+function mulberry32(a){
+  return function(){
+    let t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function randn(rng){
+  return Math.sqrt(-2 * Math.log(Math.max(1e-7, rng()))) * Math.cos(2 * Math.PI * rng());
+}
+
+// Land-cover / DINOv3 semantic zones on 24x16 grid
+// Types: 'road', 'tree', 'concrete', 'brick', 'lowe', 'metal'
+const ZONE_META = {
+  road:     { name:'道路/空地',        color:'#1e293b', stroke:'#334155', reflDelta:0.0,  penExtra:0.0,   isBld:false },
+  tree:     { name:'高大乔木树冠',     color:'#14532d', stroke:'#22c55e', reflDelta:0.0,  penExtra:0.0,   isBld:false },
+  concrete: { name:'现代混凝土住宅',   color:'#475569', stroke:'#94a3b8', reflDelta:0.0,  penExtra:-12.8, isBld:true  }, // P.2109 mid ~23.2 - Sionna 10.4 = -12.8
+  brick:    { name:'老旧砖混楼',       color:'#7c2d12', stroke:'#fb923c', reflDelta:-1.4, penExtra:-5.4,  isBld:true  }, // P.2109 trad 15.8 - 10.4 = -5.4
+  lowe:     { name:'Low-E 玻璃幕墙楼', color:'#4c1d95', stroke:'#c084fc', reflDelta:+0.7, penExtra:-20.5, isBld:true  }, // P.2109 eff 30.9 - 10.4 = -20.5
+  metal:    { name:'彩钢瓦金属厂房',   color:'#334155', stroke:'#e2e8f0', reflDelta:+7.8, penExtra:-23.5, isBld:true  }  // Strong metal reflector & shielding
+};
+
+function buildCityMap(){
+  const map = Array.from({length:ROWS}, ()=>Array(COLS).fill('road'));
+  function fill(r1,r2,c1,c2,type){
+    for(let r=r1;r<=r2;r++) for(let c=c1;c<=c2;c++) if(r>=0&&r<ROWS&&c>=0&&c<COLS) map[r][c]=type;
+  }
+  // North-east metal factory (strong reflector!)
+  fill(1,3,11,17,'metal');
+  // Central tree belt (high canopy!)
+  fill(5,10,8,10,'tree');
+  fill(11,13,6,8,'tree');
+  // CBD Low-E Glass Curtain Office towers (high indoor penetration!)
+  fill(5,9,13,18,'lowe');
+  fill(4,7,20,22,'lowe');
+  // Old brick residential district (South-east)
+  fill(11,14,12,17,'brick');
+  fill(10,14,19,22,'brick');
+  // Modern concrete apartments (North-west & South-west)
+  fill(1,4,4,8,'concrete');
+  fill(12,14,2,5,'concrete');
+  return map;
+}
+
+const CITY = buildCityMap();
+let GRID = [];         // 24x16 simulation objects
+let MR_POINTS = [];    // 5% sparse noisy MR observations
+let ESTIMATED_L2 = { beta26: 0, betaSite: 0, bandDiff: -1.2, beta35: 0 };
+
+let app = {
+  scenario: 'outdoor', // 'outdoor', 'indoor', 'xband'
+  stage: 0,            // 0..4
+  stageT: 0,           // 0..1 progress within current stage
+  playing: false,
+  viewMode: 'rsrp',    // 'rsrp', 'err', 'sat'
+  wipePct: 50,
+  selC: 15,
+  selR: 6,
+  lastTs: 0
+};
+
+const STAGE_DUR = [2.6, 3.6, 3.2, 3.4, 3.5]; // seconds per stage in auto-play
+
+// Ray march helper on 24x16 grid to count tree cells traversed
+function countTreesAlong(c0, r0, c1, r1){
+  const steps = 40;
+  let treeSteps = 0;
+  for(let i=1;i<steps;i++){
+    const t = i/steps;
+    const c = Math.round(c0 + (c1-c0)*t);
+    const r = Math.round(r0 + (r1-r0)*t);
+    if(r>=0 && r<ROWS && c>=0 && c<COLS && CITY[r][c]==='tree') treeSteps++;
+  }
+  const distM = Math.hypot(c1-c0, r1-r0) * 80; // ~80m per demo grid cell
+  return (treeSteps / steps) * distM * 0.18;   // effective canopy depth (0..26 m)
+}
+
+function rRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y); ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r); ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h); ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r); ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+function p833Loss(dVeg){
+  if(dVeg <= 0.1) return 0;
+  const gamma = 0.65, Am = 40.0;
+  return Am * (1 - Math.exp(-gamma * dVeg / Am));
+}
+
+function calcRsrp(paths, keyP){
+  let lin = 0;
+  for(const p of paths) lin += Math.pow(10, (p[keyP] + p.G)/10);
+  return P_REF + 10 * Math.log10(lin);
+}
+
+// Generate complete realistic 384-grid dataset with true physics + noisy 5% MR
+function initSimulation(){
+  const rng = mulberry32(20261204);
+  const isIn = (app.scenario === 'indoor');
+  const isXband = (app.scenario === 'xband');
+  const trueBetaSite = -5.4;
+  const trueBandDiff35 = -1.2; // 3.5G relative to 2.6G
+  const trueBeta35 = trueBetaSite + trueBandDiff35; // -6.6 dB
+  const trueBeta26 = trueBetaSite;                  // -5.4 dB
+
+  GRID = [];
+  for(let r=0;r<ROWS;r++){
+    const row = [];
+    for(let c=0;c<COLS;c++){
+      const zType = CITY[r][c];
+      const zMeta = ZONE_META[zType];
+      const dx = c - BS_C, dy = r - BS_R;
+      const distCells = Math.max(0.8, Math.hypot(dx, dy));
+      const distM = distCells * 80; // 64m .. 1700m
+      const fspl35 = 32.45 + 20*Math.log10(distM/1000) + 20*Math.log10(3500);
+      const urbanExtra = 14.0 * Math.pow(distM/1000, 0.75); // realistic urban macro NLoS excess loss
+      const basePL = fspl35 + urbanExtra;
+      const azGeo = Math.atan2(dy, dx) * 180 / Math.PI;
+      const elGeo = -Math.atan2(32, distM) * 180 / Math.PI;
+
+      // Determine reflector building hit by Path 2 (pure satellite 2D lookup!)
+      // Upper half reflects off north-east metal factory; lower half reflects off brick/concrete
+      let reflC = 14, reflR = 2, reflType = 'metal';
+      if(r >= 10){ reflC = 14; reflR = 12; reflType = 'brick'; }
+      else if(c <= 7){ reflC = 6; reflR = 3; reflType = 'concrete'; }
+      else if(r >= 6 && c >= 14){ reflC = 15; reflR = 2; reflType = 'metal'; }
+      const reflMeta = ZONE_META[reflType];
+
+      // Mirror reflection law incident angle psi = 0.5 * arccos(-u1 . u2)
+      const u1x = reflC - BS_C, u1y = reflR - BS_R, l1 = Math.max(0.1, Math.hypot(u1x, u1y));
+      const u2x = c - reflC, u2y = r - reflR, l2 = Math.max(0.1, Math.hypot(u2x, u2y));
+      const dot = -(u1x*u2x + u1y*u2y)/(l1*l2);
+      const psiDeg = 0.5 * Math.acos(Math.max(-1, Math.min(1, dot))) * 180 / Math.PI;
+      const azRefl = Math.atan2(u1y, u1x) * 180 / Math.PI;
+
+      // Canopy traversed along direct ray
+      const dVeg = countTreesAlong(BS_C, BS_R, c, r);
+      const vegL = p833Loss(dVeg);
+
+      // Indoor mode applies to building cells (and simulates indoor component on mixed cells)
+      const cellHasIndoor = isIn && zMeta.isBld;
+      const sionnaSlab = cellHasIndoor ? 10.4 : 0.0; // Sionna already deducted 10.4 dB!
+      const penDelta   = cellHasIndoor ? zMeta.penExtra : 0.0;
+
+      // Directional antenna gain (fixed for evaluation!)
+      function antG(az){
+        const da = Math.abs(az);
+        return 15.0 - Math.min(20, 12*Math.pow(da/68, 2));
+      }
+
+      // Raw Step 1 Top3 multipaths (Sionna default concrete + refraction enabled)
+      const p1Raw = -basePL - sionnaSlab;
+      const p2Raw = -basePL - 9.5 - sionnaSlab;
+      const p3Raw = -basePL - 12.5 - sionnaSlab;
+
+      const d1_L1 = -vegL + penDelta;
+      const d2_L1 = reflMeta.reflDelta - vegL*0.2 + penDelta;
+      const d3_L1 = -0.5 - vegL*0.4 + penDelta;
+
+      const paths = [
+        { id:0, name:cellHasIndoor?'径1 直射穿墙':'径1 LoS直射', type:'LoS',  az:azGeo,    el:elGeo,     P0:p1Raw, dL1:d1_L1, G:antG(azGeo) },
+        { id:1, name:cellHasIndoor?'径2 反射穿墙':'径2 镜面反射', type:'REFL', az:azRefl,   el:elGeo*0.7, P0:p2Raw, dL1:d2_L1, G:antG(azRefl),
+          reflC, reflR, reflType, reflName:reflMeta.name, psiDeg, reflDelta:reflMeta.reflDelta },
+        { id:2, name:cellHasIndoor?'径3 绕射穿墙':'径3 屋顶绕射', type:'DIFF', az:azGeo+6,  el:elGeo*0.8, P0:p3Raw, dL1:d3_L1, G:antG(azGeo+6) }
+      ];
+
+      // True ground truth includes tiny unmodeled real-world jitter (~1.4 dB std)
+      const realJitter = randn(rng) * 1.4;
+      paths.forEach(p => {
+        p.P_L1 = p.P0 + p.dL1;
+        p.P_GT = p.P_L1 + trueBeta35 + realJitter;
+      });
+
+      const rsrpRaw = calcRsrp(paths, 'P0');
+      const rsrpL1  = calcRsrp(paths, 'P_L1');
+      const rsrpGT  = calcRsrp(paths, 'P_GT');
+
+      row.push({
+        c, r, zType, zMeta, distM, dVeg, vegL, cellHasIndoor, sionnaSlab, penDelta,
+        paths, rsrpRaw, rsrpL1, rsrpGT, rsrpL2: rsrpL1 // filled after L2 estimation
+      });
+    }
+    GRID.push(row);
+  }
+
+  // Generate ~5% sparse noisy MR points (approx 22 samples) with 7 dB noise + 1-cell location error!
+  MR_POINTS = [];
+  const mrResiduals = [];
+  for(let i=0;i<24;i++){
+    const rc = 2 + Math.floor(rng()*(COLS-3));
+    const rr = 1 + Math.floor(rng()*(ROWS-2));
+    // Positioning error: shift by -1..+1 cell
+    const trueC = Math.max(0, Math.min(COLS-1, rc + Math.round(randn(rng)*0.8)));
+    const trueR = Math.max(0, Math.min(ROWS-1, rr + Math.round(randn(rng)*0.8)));
+    const trueCell = GRID[trueR][trueC];
+    const locCell  = GRID[rr][rc];
+
+    // If xband mode, MR is observed on 2.6 GHz (offset = trueBeta26); else on 3.5 GHz (offset = trueBeta35)
+    const obsTrueOffset = isXband ? trueBeta26 : trueBeta35;
+    const mrNoise = randn(rng) * 4.5; // realistic per-grid aggregated MR error (~4-7 dB)
+    const obsRsrp = (trueCell.rsrpL1 + obsTrueOffset) + mrNoise;
+    const res = obsRsrp - locCell.rsrpL1; // observed MR minus L1 prediction at positioned grid
+    MR_POINTS.push({ c:rc, r:rr, res, band: isXband ? '2.6G' : '3.5G' });
+    mrResiduals.push(res);
+  }
+
+  // Layer 2 closed-form robust median estimation (from noisy 5% sparse MR!)
+  mrResiduals.sort((a,b)=>a-b);
+  const medObs = mrResiduals[Math.floor(mrResiduals.length/2)];
+  if(isXband){
+    ESTIMATED_L2 = {
+      isXband: true,
+      betaObs26: medObs,
+      betaSite: medObs - 0.0,
+      bandDiff: trueBandDiff35,
+      betaFinal: (medObs - 0.0) + trueBandDiff35
+    };
+  } else {
+    ESTIMATED_L2 = {
+      isXband: false,
+      betaObs26: medObs - trueBandDiff35,
+      betaSite: medObs - trueBandDiff35,
+      bandDiff: trueBandDiff35,
+      betaFinal: medObs
+    };
+  }
+
+  // Apply estimated L2 uniformly to all 384 grids
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      const g = GRID[r][c];
+      g.paths.forEach(p => { p.dL2 = ESTIMATED_L2.betaFinal; p.P_L2 = p.P_L1 + p.dL2; });
+      g.rsrpL2 = calcRsrp(g.paths, 'P_L2');
+    }
+  }
+
+  // Pick a great default inspected cell for each scenario
+  if(app.scenario === 'indoor'){ app.selC = 15; app.selR = 7; }       // Inside Low-E Glass CBD
+  else { app.selC = 15; app.selR = 6; }                               // Behind tree belt + metal reflection
+}
+
+// ==================== 2. COLOR MAPS & EVALUATION STATS ====================
+function rsrpToColor(dbm){
+  // -120 (blue) -> -105 (cyan) -> -90 (green) -> -75 (yellow) -> -60 (red)
+  const t = Math.max(0, Math.min(1, (dbm + 120) / 60));
+  const stops = [
+    [0.00, [29, 78, 216]],
+    [0.25, [6, 182, 212]],
+    [0.50, [34, 197, 94]],
+    [0.75, [234, 179, 8]],
+    [1.00, [239, 68, 68]]
+  ];
+  for(let i=0;i<stops.length-1;i++){
+    if(t >= stops[i][0] && t <= stops[i+1][0]){
+      const u = (t - stops[i][0]) / (stops[i+1][0] - stops[i][0]);
+      const a = stops[i][1], b = stops[i+1][1];
+      return `rgb(${Math.round(a[0]+(b[0]-a[0])*u)},${Math.round(a[1]+(b[1]-a[1])*u)},${Math.round(a[2]+(b[2]-a[2])*u)})`;
+    }
+  }
+  return 'rgb(239,68,68)';
+}
+
+function errToColor(absErr){
+  const t = Math.max(0, Math.min(1, absErr / 16));
+  if(t < 0.25){ // 0..4 dB green-teal
+    const u = t/0.25;
+    return `rgb(${Math.round(16+20*u)},${Math.round(185-15*u)},${Math.round(129+40*u)})`;
+  } else if(t < 0.6){ // 4..10 dB amber
+    const u = (t-0.25)/0.35;
+    return `rgb(${Math.round(36+209*u)},${Math.round(170-12*u)},${Math.round(169-158*u)})`;
+  } else { // >10 dB red
+    const u = (t-0.6)/0.4;
+    return `rgb(${Math.round(245-6*u)},${Math.round(158-90*u)},${Math.round(11+57*u)})`;
+  }
+}
+
+// Interpolated RSRP for a cell at current animation (stage, stageT)
+function cellCurRsrp(g){
+  if(app.stage === 0 || app.stage === 1) return g.rsrpRaw;
+  if(app.stage === 2){
+    // Sweeping radar wave from left to right across map!
+    const sweepCol = app.stageT * (COLS + 3);
+    const u = Math.max(0, Math.min(1, (sweepCol - g.c) / 3));
+    return g.rsrpRaw + (g.rsrpL1 - g.rsrpRaw) * u;
+  }
+  if(app.stage === 3){
+    // Smooth global shift from L1 to L2 after MR convergence (t > 0.35)
+    const u = Math.max(0, Math.min(1, (app.stageT - 0.35) / 0.55));
+    return g.rsrpL1 + (g.rsrpL2 - g.rsrpL1) * u;
+  }
+  return g.rsrpL2;
+}
+
+function computeEvalStats(){
+  let sq = 0, sumBias = 0, n = 0, tp = 0, fp = 0, fn = 0;
+  const errs = [];
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      const g = GRID[r][c];
+      const pred = cellCurRsrp(g);
+      const err = pred - g.rsrpGT; // positive = overestimated
+      errs.push(err);
+      sq += err*err; sumBias += err; n++;
+      const pWeak = pred < WEAK_TH, tWeak = g.rsrpGT < WEAK_TH;
+      if(pWeak && tWeak) tp++;
+      else if(pWeak && !tWeak) fp++;
+      else if(!pWeak && tWeak) fn++;
+    }
+  }
+  const rmse = Math.sqrt(sq / n);
+  const bias = sumBias / n;
+  const f1 = (2*tp) / Math.max(1, 2*tp + fp + fn);
+  return { rmse, bias, f1, errs };
+}
+
+// ==================== 3. RENDER 2D DYNAMIC MAP CANVAS ====================
+function renderMap(){
+  const canvas = document.getElementById('mapCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const wipeX = (app.stage === 4 && app.viewMode === 'rsrp') ? (W * app.wipePct / 100) : -1;
+
+  // Draw 24x16 cells
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      const g = GRID[r][c];
+      const x = c * CELL_PX, y = r * CELL_PX;
+
+      // Base satellite zone color
+      if(app.viewMode === 'sat'){
+        ctx.fillStyle = g.zMeta.color;
+        ctx.fillRect(x, y, CELL_PX, CELL_PX);
+      } else if(app.viewMode === 'err'){
+        const err = Math.abs(cellCurRsrp(g) - g.rsrpGT);
+        ctx.fillStyle = errToColor(err);
+        ctx.fillRect(x, y, CELL_PX, CELL_PX);
+      } else {
+        // RSRP heatmap (with optional Before/After wipe in Stage 4)
+        const val = (wipeX >= 0 && (x + CELL_PX/2) < wipeX) ? g.rsrpRaw : cellCurRsrp(g);
+        ctx.fillStyle = rsrpToColor(val);
+        ctx.fillRect(x, y, CELL_PX, CELL_PX);
+        // Subtle texture overlay for buildings/trees so audience sees land cover beneath heatmap!
+        if(g.zType === 'tree'){
+          ctx.fillStyle = 'rgba(20,83,45,0.45)';
+          ctx.beginPath(); ctx.arc(x+16, y+16, 11, 0, Math.PI*2); ctx.fill();
+        } else if(g.zMeta.isBld){
+          ctx.fillStyle = 'rgba(15,23,42,0.28)';
+          ctx.fillRect(x+2, y+2, CELL_PX-4, CELL_PX-4);
+        }
+      }
+      ctx.strokeStyle = 'rgba(15,23,42,0.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x, y, CELL_PX, CELL_PX);
+    }
+  }
+
+  // Highlight semantic zone outlines & clear labels
+  function drawZoneLabel(r1,r2,c1,c2,label,strokeCol){
+    const x = c1*CELL_PX, y = r1*CELL_PX, w = (c2-c1+1)*CELL_PX, h = (r2-r1+1)*CELL_PX;
+    ctx.strokeStyle = strokeCol; ctx.lineWidth = 2;
+    ctx.strokeRect(x+1, y+1, w-2, h-2);
+    ctx.fillStyle = 'rgba(2,6,23,0.72)';
+    const tw = ctx.measureText(label).width + 12;
+    ctx.fillRect(x + (w-tw)/2, y + 4, tw, 18);
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(label, x + w/2, y + 17);
+  }
+  ctx.font = 'bold 11px sans-serif';
+  drawZoneLabel(1,3,11,17,'🏭 彩钢瓦金属厂房 (+7.8dB反射)','#e2e8f0');
+  drawZoneLabel(5,10,8,10,'🌳 高大树冠','#4ade80');
+  drawZoneLabel(5,9,13,18,'🏢 Low-E 幕墙写字楼','#c084fc');
+  drawZoneLabel(11,14,12,17,'🏘️ 老旧砖混区','#fb923c');
+  drawZoneLabel(1,4,4,8,'🏢 现代混凝土住宅','#94a3b8');
+
+  // Stage 2: Radar sweep beam across city!
+  if(app.stage === 2 && app.stageT < 0.98){
+    const sx = app.stageT * (W + 80);
+    const grad = ctx.createLinearGradient(sx-90, 0, sx, 0);
+    grad.addColorStop(0, 'rgba(56,189,248,0)');
+    grad.addColorStop(1, 'rgba(56,189,248,0.45)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(sx-90, 0, 90, H);
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, H); ctx.stroke();
+  }
+
+  // Stage 3 & 4: Show 5% sparse MR blinking dots & convergence rays!
+  if(app.stage >= 3){
+    const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 220);
+    for(const m of MR_POINTS){
+      const mx = (m.c + 0.5)*CELL_PX, my = (m.r + 0.5)*CELL_PX;
+      if(app.stage === 3 && app.stageT < 0.65){
+        // Draw convergence line toward BS/aggregator badge
+        const u = Math.min(1, app.stageT / 0.5);
+        const px = mx + (60 - mx)*u, py = my + (48 - my)*u;
+        ctx.strokeStyle = 'rgba(250,204,21,0.32)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(px, py); ctx.stroke();
+      }
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(mx, my, 4 + (app.stage===3 ? pulse*2.5 : 0), 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    if(app.stage === 3){
+      // Floating L2 convergence badge
+      ctx.fillStyle = 'rgba(6,78,59,0.92)';
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+      rRect(ctx, 14, 14, 245, 58, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#6ee7b7'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(ESTIMATED_L2.isXband ? '📡 2.6G MR 汇聚 → 跨频推算 3.5G' : '📡 5% 稀疏 MR 双层中位数汇聚', 24, 34);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 14px monospace';
+      ctx.fillText(`全局平移 β = ${ESTIMATED_L2.betaFinal.toFixed(1)} dB`, 24, 56);
+    }
+  }
+
+  // Draw animated Top3 multipath rays to selected grid!
+  const sel = GRID[app.selR][app.selC];
+  const bsX = (BS_C + 0.5)*CELL_PX, bsY = (BS_R + 0.5)*CELL_PX;
+  const ueX = (sel.c + 0.5)*CELL_PX, ueY = (sel.r + 0.5)*CELL_PX;
+  const pRefl = sel.paths[1];
+  const rx = (pRefl.reflC + 0.5)*CELL_PX, ry = (pRefl.reflR + 0.5)*CELL_PX;
+
+  // Ray animation progress in Stage 1 (0..1); full visible in other stages
+  const rayProg = (app.stage === 1) ? Math.min(1, app.stageT * 1.35) : 1.0;
+
+  function drawAnimatedLine(x1,y1,x2,y2,col,dash,prog,width){
+    ctx.save();
+    ctx.strokeStyle = col; ctx.lineWidth = width;
+    if(dash) ctx.setLineDash(dash);
+    const ex = x1 + (x2-x1)*prog, ey = y1 + (y2-y1)*prog;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(ex,ey); ctx.stroke();
+    ctx.restore();
+    if(prog > 0.05 && prog < 0.99){
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(ex, ey, 4.5, 0, Math.PI*2); ctx.fill();
+    }
+  }
+
+  // Path 3 (Diffraction)
+  drawAnimatedLine(bsX, bsY, (bsX+ueX)/2, (bsY+ueY)/2 + 26, '#c084fc', [5,4], Math.min(1, rayProg*1.5), 2);
+  if(rayProg > 0.5){
+    drawAnimatedLine((bsX+ueX)/2, (bsY+ueY)/2 + 26, ueX, ueY, '#c084fc', [5,4], (rayProg-0.5)*2, 2);
+  }
+
+  // Path 2 (Reflection: BS -> Reflector -> UE)
+  const leg1 = Math.min(1, rayProg * 1.8);
+  drawAnimatedLine(bsX, bsY, rx, ry, '#f59e0b', null, leg1, 2.8);
+  if(rayProg > 0.55){
+    const leg2 = Math.min(1, (rayProg - 0.55)/0.45);
+    drawAnimatedLine(rx, ry, ueX, ueY, '#f59e0b', [6,4], leg2, 2.8);
+    // Impact ripple on reflector!
+    const ripR = 6 + ((performance.now()/25) % 18);
+    ctx.strokeStyle = `rgba(251,191,36,${Math.max(0, 1 - ripR/24)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(rx, ry, ripR, 0, Math.PI*2); ctx.stroke();
+    // Floating reflection callout
+    if(app.stage >= 1 && app.stage <= 2){
+      const txt = `命中${pRefl.reflName} ψ=${pRefl.psiDeg.toFixed(0)}° (${pRefl.reflDelta>=0?'+':''}${pRefl.reflDelta.toFixed(1)}dB)`;
+      ctx.fillStyle = 'rgba(69,26,3,0.92)'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1.3;
+      ctx.font = 'bold 11.5px sans-serif';
+      const tw = ctx.measureText(txt).width + 14;
+      const bx = Math.max(6, Math.min(W - tw - 6, rx - tw/2));
+      rRect(ctx, bx, ry+10, tw, 22, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fde68a'; ctx.textAlign = 'center';
+      ctx.fillText(txt, bx + tw/2, ry+25);
+    }
+  }
+
+  // Path 1 (LoS / Direct)
+  drawAnimatedLine(bsX, bsY, ueX, ueY, '#22c55e', null, rayProg, 3);
+  if(sel.dVeg > 0.5 && app.stage >= 1 && app.stage <= 2 && rayProg > 0.6){
+    const mx = (bsX+ueX)/2, my = (bsY+ueY)/2 - 14;
+    const txt = `🌳 穿树冠 ${sel.dVeg.toFixed(0)}m (−${sel.vegL.toFixed(1)}dB)`;
+    ctx.fillStyle = 'rgba(5,46,22,0.92)'; ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 1.2;
+    ctx.font = 'bold 11px sans-serif';
+    const tw = ctx.measureText(txt).width + 12;
+    rRect(ctx, mx-tw/2, my-10, tw, 20, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#86efac'; ctx.textAlign = 'center';
+    ctx.fillText(txt, mx, my+4);
+  }
+
+  // Stage 4 Before/After wipe divider
+  if(wipeX >= 0){
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(wipeX, 0); ctx.lineTo(wipeX, H); ctx.stroke();
+    ctx.fillStyle = 'rgba(15,23,42,0.88)';
+    ctx.fillRect(Math.max(4, wipeX-96), H-28, 90, 22);
+    ctx.fillRect(Math.min(W-96, wipeX+6), H-28, 90, 22);
+    ctx.fillStyle = '#f87171'; ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('◀ 未校准', Math.max(49, wipeX-51), H-13);
+    ctx.fillStyle = '#34d399';
+    ctx.fillText('两层校准 ▶', Math.min(W-51, wipeX+51), H-13);
+  }
+
+  // BS Icon
+  ctx.fillStyle = '#2563eb'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(bsX, bsY, 13, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('BS', bsX, bsY+4);
+
+  // Selected Cell Highlight Box
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+  ctx.strokeRect(sel.c*CELL_PX+1.5, sel.r*CELL_PX+1.5, CELL_PX-3, CELL_PX-3);
+}
+
+// ==================== 4. RENDER RIGHT-SIDE 1x9 SURGERY & HISTOGRAM ====================
+function renderRightPanel(){
+  const sel = GRID[app.selR][app.selC];
+  document.getElementById('selCoord').textContent = `(${sel.c}, ${sel.r})`;
+  document.getElementById('selTypePill').textContent = `${sel.zMeta.name}${sel.cellHasIndoor ? ' · 室内 1×9' : ' · 室外 1×9'}`;
+
+  const showL1 = (app.stage >= 2);
+  const showL2 = (app.stage >= 3 && (app.stage > 3 || app.stageT >= 0.4));
+  const l1U = (app.stage === 2) ? Math.min(1, app.stageT * 1.4) : (showL1 ? 1 : 0);
+  const l2U = (app.stage === 3) ? Math.max(0, Math.min(1, (app.stageT - 0.35)/0.55)) : (app.stage >= 4 ? 1 : 0);
+
+  const colors = ['#22c55e', '#f59e0b', '#c084fc'];
+  const deck = document.getElementById('vecDeck');
+  deck.innerHTML = sel.paths.map((p, idx) => {
+    const curP = p.P0 + p.dL1 * l1U + p.dL2 * l2U;
+    let chips = '';
+    if(app.stage === 0){
+      chips = `<span class="chip ch-dim">等待校准（原始缺省材质功率）</span>`;
+    } else {
+      if(p.type === 'REFL'){
+        chips += `<span class="chip ch-l1">反射差(${p.reflName}): ${p.reflDelta>=0?'+':''}${p.reflDelta.toFixed(1)} dB</span>`;
+      } else if(p.type === 'DIFF'){
+        chips += `<span class="chip ch-l1">绕射偏置: −0.5 dB</span>`;
+      }
+      if(sel.vegL > 0.1){
+        const vl = p.type==='LoS' ? sel.vegL : (p.type==='REFL' ? sel.vegL*0.2 : sel.vegL*0.4);
+        chips += `<span class="chip ch-l1">🌳 树冠: −${vl.toFixed(1)} dB</span>`;
+      }
+      if(sel.cellHasIndoor){
+        chips += `<span class="chip ch-pen">🏢 穿透补扣(扣Sionna 10.4): ${sel.penDelta.toFixed(1)} dB</span>`;
+      }
+      if(showL2){
+        const tag = ESTIMATED_L2.isXband ? `跨频Offset(2.6→3.5G)` : `局点Offset`;
+        chips += `<span class="chip ch-l2">📡 ${tag}: ${p.dL2.toFixed(1)} dB</span>`;
+      }
+    }
+    return `
+      <div class="path-row ${app.stage===1 || app.stage===2 ? 'lit' : ''}">
+        <div class="pr-top">
+          <span class="pr-title"><span class="dot" style="background:${colors[idx]}"></span>${p.name}</span>
+          <span style="font-size:11.5px;color:#94a3b8">原始 ${p.P0.toFixed(1)} dB → 当前 <b style="color:#fff">${curP.toFixed(1)} dB</b></span>
+        </div>
+        <div class="slots">
+          <div class="slot pow-slot">
+            <div class="sk"><span>功率 P<sub>${idx+1}</sub>（核心修正）</span><span>${(curP-p.P0)>=0?'+':''}${(curP-p.P0).toFixed(1)} dB</span></div>
+            <div class="sv">${curP.toFixed(1)} dB</div>
+          </div>
+          <div class="slot lock-slot">
+            <div class="sk"><span>方位角 φ<sub>${idx+1}</sub></span><span>🔒不动</span></div>
+            <div class="sv">${p.az>=0?'+':''}${p.az.toFixed(1)}°</div>
+          </div>
+          <div class="slot lock-slot">
+            <div class="sk"><span>俯仰角 θ<sub>${idx+1}</sub></span><span>🔒不动</span></div>
+            <div class="sv">${p.el.toFixed(1)}°</div>
+          </div>
+        </div>
+        <div class="chips">${chips}</div>
+      </div>`;
+  }).join('');
+
+  // Selected cell RSRP comparison
+  const curSelRsrp = cellCurRsrp(sel);
+  document.getElementById('ccRaw').textContent = `${sel.rsrpRaw.toFixed(1)} dBm`;
+  document.getElementById('ccCur').textContent = `${curSelRsrp.toFixed(1)} dBm`;
+  document.getElementById('ccGt').textContent  = `${sel.rsrpGT.toFixed(1)} dBm`;
+
+  // Full-map evaluation metrics
+  const st = computeEvalStats();
+  document.getElementById('valRmse').textContent = `${st.rmse.toFixed(1)} dB`;
+  document.getElementById('valBias').textContent = `${st.bias>=0?'+':''}${st.bias.toFixed(1)} dB`;
+  document.getElementById('valWeak').textContent = `${Math.round(st.f1*100)}%`;
+
+  const ekR = document.getElementById('ekRmse');
+  ekR.className = 'ek ' + (st.rmse < 3.0 ? 'good' : (st.rmse < 8.5 ? 'mid' : 'warn'));
+  document.getElementById('subRmse').textContent = st.rmse < 3.0 ? '✅ 已达高精度评估' : (st.rmse < 8.5 ? '相对结构已收紧' : '误差显著偏大');
+  document.getElementById('subBias').textContent = Math.abs(st.bias) < 1.5 ? '✅ 已对齐 0 dB 基准' : '存在系统性偏高';
+
+  document.getElementById('l2Summary').textContent = (app.stage >= 3)
+    ? (ESTIMATED_L2.isXband
+        ? `第二层跨频推算：2.6G MR (${ESTIMATED_L2.betaObs26.toFixed(1)}) + 3.5G频差 (−1.2) = ${ESTIMATED_L2.betaFinal.toFixed(1)} dB`
+        : `第二层整体对齐：5% 稀疏 MR 双层中位数 β = ${ESTIMATED_L2.betaFinal.toFixed(1)} dB`)
+    : '第二层状态：尚未执行局点整体对齐';
+
+  renderHistogram(st.errs);
+}
+
+// Live Error Distribution Histogram (watching it narrow in L1 and slide to 0 in L2!)
+function renderHistogram(errs){
+  const c = document.getElementById('histCanvas');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Bins from -10 dB to +30 dB (40 bins of 1 dB)
+  const minE = -10, maxE = 30, nBins = 40;
+  const counts = new Array(nBins).fill(0);
+  for(const e of errs){
+    const idx = Math.floor((e - minE) / (maxE - minE) * nBins);
+    if(idx >= 0 && idx < nBins) counts[idx]++;
+  }
+  const maxC = Math.max(45, ...counts);
+  const padL = 28, padR = 14, padT = 22, padB = 26;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const bw = plotW / nBins;
+
+  // Title
+  ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText('全图预测误差分布 (预测 RSRP − 真实 RSRP，单位 dB)', padL, 14);
+
+  // Zero line
+  const zeroX = padL + ((0 - minE)/(maxE - minE)) * plotW;
+  ctx.strokeStyle = '#10b981'; ctx.lineWidth = 1.8; ctx.setLineDash([4,3]);
+  ctx.beginPath(); ctx.moveTo(zeroX, padT); ctx.lineTo(zeroX, H - padB); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Bars
+  for(let i=0;i<nBins;i++){
+    const h = (counts[i] / maxC) * plotH;
+    const x = padL + i*bw;
+    const binCenter = minE + (i+0.5)*(maxE-minE)/nBins;
+    ctx.fillStyle = Math.abs(binCenter) <= 3 ? '#10b981' : (Math.abs(binCenter) <= 8 ? '#38bdf8' : '#f87171');
+    ctx.fillRect(x+1, H - padB - h, Math.max(2, bw-2), h);
+  }
+
+  // X Axis ticks
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(padL, H-padB); ctx.lineTo(W-padR, H-padB); ctx.stroke();
+  ctx.fillStyle = '#94a3b8'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
+  [-10, -5, 0, 5, 10, 15, 20, 25, 30].forEach(v => {
+    const tx = padL + ((v - minE)/(maxE - minE)) * plotW;
+    ctx.fillText(v===0?'0(准)':`${v>0?'+':''}${v}`, tx, H-10);
+  });
+}
+
+// ==================== 5. STAGE NARRATION & ANIMATION LOOP ====================
+const NARRATIONS = [
+  "<b>Stage 0 · 原始多径（未校准）</b>：直接用第一步预测算覆盖，因材质是缺省混凝土、缺树冠、且仅为相对口径，全图严重偏红（误差直方图大幅偏右且分散）。",
+  "<b>Stage 1 · 纯卫图动态扫描</b>：第二步不用电子地图！沿 Top3 固定角度发射探测脉冲，在卫图上命中彩钢瓦厂房（镜面定律求 ψ）、穿过高大树冠、识别室内写字楼楼型。",
+  "<b>Stage 2 · 第一层物理差值扫过全图</b>：6 个角度 🔒 纹丝不动，只按 ITU 物理差值修正 3 个功率（室内扣除 Sionna 10.4dB 绝不重扣）→ 看右下误差直方图迅速变窄收紧！",
+  "<b>Stage 3 · 第二层 5% 稀疏 MR 整体对齐</b>：闪亮的 5% 带噪 MR 经双层中位数汇聚出 1 个局点基准 Offset（跨频模式自动叠加频段落差）→ 误差直方图整体平滑归零！",
+  "<b>Stage 4 · 最终覆盖评估完成</b>：拖动画布下方「卷帘滑块」对比修正前后！或点击地图任意楼宇/道路栅格，查看它的 1×9 修正明细与全图评估 RMSE / 弱覆盖 F1。"
+];
+
+function updateStageUI(){
+  for(let i=0;i<5;i++){
+    const b = document.getElementById('st'+i);
+    const p = document.getElementById('pg'+i);
+    b.classList.toggle('active', i === app.stage);
+    b.classList.toggle('done', i < app.stage);
+    p.style.width = (i < app.stage) ? '100%' : (i === app.stage ? `${Math.round(app.stageT*100)}%` : '0%');
+  }
+  document.getElementById('narText').innerHTML = NARRATIONS[app.stage];
+  document.getElementById('wipeRow').style.display = (app.stage === 4 && app.viewMode === 'rsrp') ? 'flex' : 'none';
+  const modeLabel = app.scenario==='indoor' ? '室内' : (app.scenario==='xband' ? '跨频 3.5G 室外' : '室外');
+  const vLabel = app.viewMode==='rsrp' ? 'RSRP 覆盖图' : (app.viewMode==='err' ? '误差热力图' : '纯卫图 DINOv3 材质');
+  document.getElementById('mapPill').textContent = `${modeLabel} · ${vLabel}`;
+}
+
+function togglePlay(){
+  app.playing = !app.playing;
+  if(app.playing && app.stage === 4 && app.stageT >= 0.99){
+    app.stage = 0; app.stageT = 0;
+  }
+  syncPlayBtn();
+}
+function syncPlayBtn(){
+  const b = document.getElementById('btnPlay');
+  b.textContent = app.playing ? '⏸ 暂停播放' : '▶ 播放完整修正动画';
+  b.classList.toggle('playing', app.playing);
+}
+function jumpStage(s){
+  app.stage = s;
+  app.stageT = (s === 0 || s === 4) ? 1.0 : 0.0;
+  app.playing = (s >= 1 && s <= 3); // auto-animate stages 1..3 when clicked so user immediately sees motion!
+  syncPlayBtn();
+  updateStageUI();
+}
+function replayCurrent(){
+  app.stageT = 0;
+  app.playing = true;
+  syncPlayBtn();
+}
+
+function setScenario(sc, btn){
+  app.scenario = sc;
+  document.querySelectorAll('#modeSeg button').forEach(b=>b.className='');
+  if(btn){
+    btn.className = 'on' + (sc==='indoor'?' in-on':(sc==='xband'?' xb-on':''));
+  }
+  initSimulation();
+  app.stage = 0; app.stageT = 0; app.playing = true;
+  syncPlayBtn();
+  updateStageUI();
+}
+
+function setViewMode(vm){
+  app.viewMode = vm;
+  ['vtRsrp','vtErr','vtSat'].forEach(id=>document.getElementById(id).classList.remove('on'));
+  document.getElementById(vm==='rsrp'?'vtRsrp':(vm==='err'?'vtErr':'vtSat')).classList.add('on');
+  document.getElementById('cbarRsrp').style.display = (vm==='rsrp') ? 'inline-flex' : 'none';
+  document.getElementById('cbarErr').style.display  = (vm==='err')  ? 'inline-flex' : 'none';
+  updateStageUI();
+}
+
+// Click any grid on map to inspect its own 1x9 rays & replay scan if in stage 1!
+document.getElementById('mapCanvas').addEventListener('click', (e)=>{
+  const rect = e.target.getBoundingClientRect();
+  const sx = (e.clientX - rect.left) * (e.target.width / rect.width);
+  const sy = (e.clientY - rect.top) * (e.target.height / rect.height);
+  const c = Math.max(0, Math.min(COLS-1, Math.floor(sx / CELL_PX)));
+  const r = Math.max(0, Math.min(ROWS-1, Math.floor(sy / CELL_PX)));
+  if(c === BS_C && r === BS_R) return;
+  app.selC = c; app.selR = r;
+  if(app.stage === 1){ app.stageT = 0; app.playing = true; syncPlayBtn(); }
+  renderRightPanel();
+});
+
+document.getElementById('rngWipe').addEventListener('input', (e)=>{
+  app.wipePct = parseInt(e.target.value, 10);
+  document.getElementById('lblWipe').textContent = `${app.wipePct}%`;
+});
+
+// Animation Loop
+let lastPanelTick = 0;
+function tick(ts){
+  if(!app.lastTs) app.lastTs = ts;
+  const dt = Math.min(0.08, (ts - app.lastTs) / 1000);
+  app.lastTs = ts;
+
+  if(app.playing){
+    app.stageT += dt / STAGE_DUR[app.stage];
+    if(app.stageT >= 1.0){
+      if(app.stage < 4){
+        app.stage++;
+        app.stageT = 0;
+      } else {
+        app.stageT = 1.0;
+        app.playing = false;
+        syncPlayBtn();
+      }
+    }
+    updateStageUI();
+  }
+
+  renderMap();
+  if(ts - lastPanelTick > 80){ // smooth 12fps DOM updates for numbers & histogram
+    renderRightPanel();
+    lastPanelTick = ts;
+  }
+  requestAnimationFrame(tick);
+}
+
+// Boot: start playing full animation right away so it's alive immediately!
+initSimulation();
+app.stage = 0; app.stageT = 0; app.playing = true;
+syncPlayBtn();
+updateStageUI();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
